@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .dashboard import build_data, build_view, write_dashboard
 from .data import SCENARIOS
 from .greedy import solve_greedy
 from .model import solve_cp
@@ -22,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--deterministic", action="store_true",
                     help="identical results on every run; --time-limit becomes a work budget and runs take longer")
     ap.add_argument("--out", type=Path, default=Path("out"))
+    ap.add_argument("--html", type=Path, default=None, metavar="PATH",
+                    help="also write a self-contained HTML dashboard comparing the methods")
     args = ap.parse_args(argv)
 
     scn = SCENARIOS[args.scenario](args.seed)
@@ -52,6 +55,10 @@ def main(argv: list[str] | None = None) -> int:
     for (sol, _), label in zip(results, ("greedy", "or_cost", "or_balanced")):
         write_csv(scn, sol, args.out / f"plan_{scn.name}_{label}.csv")
     print(f"Report: {report.resolve()}")
+    if args.html:
+        view = build_view("raw", "Raw schedule", scn, results)
+        page = write_dashboard(args.html, build_data([view]))
+        print(f"Dashboard: {page.resolve()}")
     return 0
 
 

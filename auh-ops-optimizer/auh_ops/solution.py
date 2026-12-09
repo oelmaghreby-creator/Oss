@@ -59,6 +59,26 @@ def stand_release(scn: Scenario, dep_id: str, r: DepResult) -> int:
     return r.offblock + AIRCRAFT[scn.departures[dep_id].ac].push + config.STAND_BUFFER_MIN
 
 
+def stand_occupancy(scn: Scenario, sol: Solution) -> dict[str, list[tuple[int, int, str]]]:
+    """Per stand, the sorted (start, end, flight) blocks of every aircraft on it,
+    including the clearing buffer after pushback. "parked" marks a stand blocked all window."""
+    occ: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
+    for s in scn.parked:
+        occ[s].append((0, scn.horizon_ext, "parked"))
+    for did, d in scn.departures.items():
+        if d.initial_stand:
+            occ[d.initial_stand].append((0, stand_release(scn, did, sol.deps[did]), d.flight))
+    for aid, a in scn.arrivals.items():
+        r = sol.arrs[aid]
+        if r.diverted:
+            continue
+        end = stand_release(scn, a.rotation, sol.deps[a.rotation]) if a.rotation else scn.horizon_ext
+        occ[r.stand].append((r.onblock, end, a.flight))
+    for ivs in occ.values():
+        ivs.sort()
+    return dict(occ)
+
+
 # --------------------------------------------------------------------------- checks
 
 def validate(scn: Scenario, sol: Solution) -> list[str]:
@@ -127,21 +147,7 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
                         errs.append(f"runway {rwy}: {f} uses it while closed")
 
     # Stands: one aircraft at a time, with the clearing buffer after pushback.
-    occ: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
-    for s in scn.parked:
-        occ[s].append((0, scn.horizon_ext, "parked"))
-    for did, d in deps.items():
-        r = sol.deps[did]
-        if d.initial_stand:
-            occ[d.initial_stand].append((0, stand_release(scn, did, r), d.flight))
-    for aid, a in arrs.items():
-        r = sol.arrs[aid]
-        if r.diverted:
-            continue
-        end = stand_release(scn, a.rotation, sol.deps[a.rotation]) if a.rotation else scn.horizon_ext
-        occ[r.stand].append((r.onblock, end, a.flight))
-    for s, ivs in occ.items():
-        ivs.sort()
+    for s, ivs in stand_occupancy(scn, sol).items():
         for (a0, a1, f1), (b0, _, f2) in zip(ivs, ivs[1:]):
             if b0 < a1:
                 errs.append(f"stand {s}: {f2} arrives before {f1} has cleared")
@@ -176,45 +182,71 @@ def planned_per_zone(scn: Scenario) -> dict[str, int]:
 
 
 def evaluate(scn: Scenario, sol: Solution) -> dict:
+    """Price a plan. Every method, report and dashboard uses this one function.
+
+    Returns totals plus ``flights``: one row per flight with its delay and its own
+    cost, so that the per-flight costs add up exactly to ``total_usd``."""
     deps, arrs = scn.departures, scn.arrivals
     m = defaultdict(int)
     zone_delays: dict[str, list[int]] = {z: [] for z in ZONES}
     borrow: dict[tuple[str, str], int] = defaultdict(int)
     flight_delays: list[tuple[int, str]] = []
+    flights: list[dict] = []
 
     for did, d in deps.items():
         r = sol.deps[did]
         if r.cancelled:
+            # Its cost is carried by the diverted inbound (rotation delay equivalent).
+            flights.append({"id": did, "kind": "DEP", "flight": d.flight, "zone": d.planned_zone,
+                            "delay_min": 0, "cost_usd": 0, "cancelled": True})
             continue
         t = AIRCRAFT[d.ac]
         sched_takeoff = d.std + t.push + TAXI_OUT[d.planned_zone]
         delay = max(0, r.takeoff - sched_takeoff)
         queue = r.takeoff - (r.offblock + t.push + TAXI_OUT[r.zone])
+        queue_usd = queue * config.QUEUE_FUEL_USD_PER_MIN[t.size]
+        borrowed = r.tug_pool != r.zone
         m["dep_delay_min"] += delay
         m["offblock_delay_min"] += r.offblock - d.std
         m["late_15"] += (r.offblock - d.std) > 15
         m["queue_min"] += queue
-        m["queue_usd"] += queue * config.QUEUE_FUEL_USD_PER_MIN[t.size]
+        m["queue_usd"] += queue_usd
         m["ctot_miss"] += r.ctot_miss
-        if r.tug_pool != r.zone:
+        if borrowed:
             m["tug_borrows"] += 1
             borrow[(r.tug_pool, r.zone)] += 1
         zone_delays[r.zone].append(delay)
         flight_delays.append((delay, d.flight))
+        flights.append({
+            "id": did, "kind": "DEP", "flight": d.flight, "zone": r.zone, "delay_min": delay,
+            "queue_min": queue, "ctot_miss": r.ctot_miss, "tug_loan": borrowed,
+            "cost_usd": (delay * config.DELAY_COST_PER_MIN + queue_usd + r.ctot_miss * config.CTOT_MISS_USD
+                         + borrowed * config.TUG_BORROW_USD),
+        })
 
     for aid, a in arrs.items():
         r = sol.arrs[aid]
+        hold_usd = r.hold * AIRCRAFT[a.ac].hold_usd
         m["hold_min"] += r.hold
-        m["hold_usd"] += r.hold * AIRCRAFT[a.ac].hold_usd
+        m["hold_usd"] += hold_usd
         if r.diverted:
+            divert_usd = config.divert_cost(AIRCRAFT[a.ac].seats, a.rotation is not None)
             m["diversions"] += 1
-            m["divert_usd"] += config.divert_cost(AIRCRAFT[a.ac].seats, a.rotation is not None)
+            m["divert_usd"] += divert_usd
+            flights.append({"id": aid, "kind": "ARR", "flight": a.flight, "zone": STANDS[a.planned_stand].zone,
+                            "delay_min": 0, "hold_min": r.hold, "diverted": True, "cost_usd": hold_usd + divert_usd})
             continue
         delay = max(0, r.onblock - a.sta)
+        changed = r.stand != a.planned_stand
         m["arr_delay_min"] += delay
-        m["stand_changes"] += r.stand != a.planned_stand
+        m["stand_changes"] += changed
         zone_delays[r.zone].append(delay)
         flight_delays.append((delay, a.flight))
+        flights.append({
+            "id": aid, "kind": "ARR", "flight": a.flight, "zone": r.zone, "delay_min": delay,
+            "hold_min": r.hold, "stand_change": changed,
+            "cost_usd": delay * config.DELAY_COST_PER_MIN + hold_usd + changed * config.STAND_CHANGE_USD,
+        })
 
     m["delay_min"] = m["dep_delay_min"] + m["arr_delay_min"]
     m["delay_usd"] = m["delay_min"] * config.DELAY_COST_PER_MIN
@@ -235,5 +267,8 @@ def evaluate(scn: Scenario, sol: Solution) -> dict:
         }
         for z, v in zone_delays.items()
     }
+    m["worst_zone"] = max(ZONES, key=lambda z: m["zones"][z]["avg_delay"])
+    m["worst_zone_avg_delay"] = m["zones"][m["worst_zone"]]["avg_delay"]
     m["borrow"] = dict(borrow)
+    m["flights"] = flights
     return dict(m)

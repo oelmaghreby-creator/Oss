@@ -7,27 +7,7 @@ from auh_ops.greedy import solve_greedy
 from auh_ops.model import solve_cp
 from auh_ops.solution import evaluate, tug_interval, validate
 
-LIMIT = 8
-
-
-@pytest.fixture(scope="module")
-def scn():
-    return disruption(7)
-
-
-@pytest.fixture(scope="module")
-def greedy(scn):
-    return solve_greedy(scn)
-
-
-@pytest.fixture(scope="module")
-def cost_plan(scn):
-    return solve_cp(scn, "cost", LIMIT, 4)
-
-
-@pytest.fixture(scope="module")
-def balanced_plan(scn):
-    return solve_cp(scn, "balanced", LIMIT, 4)
+from conftest import LIMIT
 
 
 def test_delay_cost_is_75_per_minute():

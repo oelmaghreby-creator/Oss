@@ -50,3 +50,26 @@ def divert_cost(seats: int, has_rotation: bool) -> int:
 
 
 CTOT_MISS_USD = CTOT_MISS_DELAY_EQUIV_MIN * DELAY_COST_PER_MIN
+
+
+def cost_assumptions() -> list[dict]:
+    """Every cost the optimizer trades off, labelled "given" (from the owner) or
+    "assumption" (a placeholder for the prototype). Used by the dashboard."""
+    return [
+        {"item": "Delay, per minute", "value": f"${DELAY_COST_PER_MIN}", "basis": "given"},
+        {"item": "Runway queue fuel, per minute (narrowbody / widebody / A380)",
+         "value": " / ".join(f"${QUEUE_FUEL_USD_PER_MIN[k]}" for k in "CEF"), "basis": "assumption"},
+        {"item": "Airborne holding fuel, per minute by type", "value": "see airport.py (hold_usd)",
+         "basis": "assumption"},
+        {"item": "Diversion, fixed", "value": f"${DIVERT_FIXED_USD:,}", "basis": "assumption"},
+        {"item": "Diversion, per seat", "value": f"${DIVERT_USD_PER_SEAT}", "basis": "assumption"},
+        {"item": "Diversion, delay equivalent", "value": f"{DIVERT_DELAY_EQUIV_MIN} min", "basis": "assumption"},
+        {"item": "Diversion with an onward rotation, extra delay equivalent",
+         "value": f"{DIVERT_ROTATION_DELAY_EQUIV_MIN} min", "basis": "assumption"},
+        {"item": "Missed CTOT, delay equivalent", "value": f"{CTOT_MISS_DELAY_EQUIV_MIN} min", "basis": "assumption"},
+        {"item": "Stand change", "value": f"${STAND_CHANGE_USD}", "basis": "assumption"},
+        {"item": "Tug loan between zones", "value": f"${TUG_BORROW_USD}", "basis": "assumption"},
+        {"item": "Balanced mode: extra cost accepted for fairness", "value": f"{FAIRNESS_BUDGET:.0%}",
+         "basis": "assumption"},
+        {"item": "Balanced mode: tugs each zone keeps", "value": str(TUG_RESERVE_PER_ZONE), "basis": "assumption"},
+    ]

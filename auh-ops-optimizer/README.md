@@ -56,10 +56,23 @@ pip install -r requirements.txt
 python -m auh_ops --scenario disruption          # about 2 minutes
 python -m auh_ops --scenario baseline
 python -m auh_ops --scenario disruption --deterministic --time-limit 30   # identical results every run, slower
+python -m auh_ops --scenario disruption --workers 4 --html out/dashboard.html   # plus a shareable HTML dashboard
 python -m pytest -q
 ```
 
-Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--seed` (different synthetic day), `--time-limit` (seconds per solver stage), `--workers`.
+Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--seed` (different synthetic day), `--time-limit` (seconds per solver stage), `--workers`, `--html PATH` (dashboard).
+
+## Dashboard
+
+`--html PATH` writes one self-contained HTML page (no external files or network calls; works offline, on a phone, in light and dark mode) that puts the three methods side by side:
+
+1. **Headline tiles** per method: total cost, diversions, delay minutes, missed CTOTs, worst zone average delay, worst single flight delay.
+2. **Zone fairness**: average delay in each of the four zones, one bar per method, with the full figures in a table beneath.
+3. **Dispatch decisions**: every arrival with land / hold (minutes) / divert per method. Rows where the methods disagree are highlighted, more strongly where the decision itself differs.
+4. **Timeline** for one method at a time: both runways (each movement spans its wake separation; closures shaded), stand occupancy, and tug jobs per home zone, with loans to other zones marked.
+5. **Per-flight table**, filterable by method and zone: STD, TOBT, TSAT, take-off, CTOT kept or missed, delay, stand, tug zone and the flight's own cost.
+
+Example output: [`examples/dashboard_disruption.html`](examples/dashboard_disruption.html) (download it and open it in a browser). Every number comes from the shared evaluator in `solution.py` (it also returns each flight's cost, and those add up to the total) or straight from the plans. Python embeds them as one JSON document; the page's script only lays them out and filters them. A test reads the JSON back out of the page and checks it against `evaluate()` for each method. The page is labelled as synthetic data and lists every cost, marked as given or as an assumption.
 
 ## Files
 
@@ -72,6 +85,7 @@ Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--
 | `auh_ops/greedy.py` | FCFS baseline |
 | `auh_ops/solution.py` | Validator and cost evaluator shared by all methods |
 | `auh_ops/report.py` | Markdown report and CSV export |
+| `auh_ops/dashboard.py` | Self-contained HTML dashboard of the three methods |
 
 ## Main modelling assumptions
 
