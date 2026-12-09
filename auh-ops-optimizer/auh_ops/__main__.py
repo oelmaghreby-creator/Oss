@@ -1,4 +1,5 @@
-"""Run: python -m auh_ops --scenario disruption [--plan examples/published_plan.json] [--html out/dashboard.html]"""
+"""Run: python -m auh_ops --scenario disruption [--plan examples/published_plan.json] [--html out/dashboard.html]
+   or: python -m auh_ops --from-plan PLAN.json [--workers N] [--html out/dashboard.html]"""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from .compare import compare, render_comparison
 from .dashboard import build_data, build_view, write_dashboard
+from .from_plan import build_from_plan
 from .data import SCENARIOS, PlanError, Scenario, load_plan
 from .greedy import solve_greedy
 from .model import solve_cp
@@ -43,6 +45,28 @@ def _write_plans(scn: Scenario, results: list, out: Path) -> None:
         write_csv(scn, sol, out / f"plan_{scn.name}_{label}.csv")
 
 
+def _run_from_plan(args) -> int:
+    try:
+        scn = build_from_plan(args.from_plan)   # check the file before spending minutes solving
+    except PlanError as e:
+        print(e, file=sys.stderr)
+        return 2
+    results = _solve_all(scn, args)
+    if results is None:
+        return 1
+    args.out.mkdir(parents=True, exist_ok=True)
+    report = args.out / f"report_{scn.name}.md"
+    report.write_text(render(scn, results))
+    _write_plans(scn, results, args.out)
+    print(f"Report: {report.resolve()}")
+    if args.html:
+        view = build_view("plan", "Built from the published plan", scn, results,
+                          note="Departures from the plan; inbounds and the airport are synthetic.")
+        page = write_dashboard(args.html, build_data([view], data_note=scn.data_note))
+        print(f"Dashboard: {page.resolve()}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="AUH pushback, ground-resource and dispatch optimizer (prototype)")
     ap.add_argument("--scenario", choices=sorted(SCENARIOS), default="disruption")
@@ -56,7 +80,16 @@ def main(argv: list[str] | None = None) -> int:
                     help="a network-recovery tool's published day plan: also solve from it and compare with the raw schedule")
     ap.add_argument("--html", type=Path, default=None, metavar="PATH",
                     help="also write a self-contained HTML dashboard comparing the methods")
+    ap.add_argument("--from-plan", type=Path, default=None, metavar="JSON", dest="from_plan",
+                    help="build the day straight from a published plan (its AUH departures, synthetic inbounds "
+                         "and the synthetic airport) instead of a built-in scenario; --scenario and --seed are ignored")
     args = ap.parse_args(argv)
+    if args.from_plan and args.plan:
+        print("--from-plan and --plan cannot be combined: --plan maps a plan onto a built-in scenario, "
+              "--from-plan builds the scenario from the plan", file=sys.stderr)
+        return 2
+    if args.from_plan:
+        return _run_from_plan(args)
 
     scn = SCENARIOS[args.scenario](args.seed)
     plan_scn = None

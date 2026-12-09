@@ -184,7 +184,7 @@ BAD_PLANS = [
     ("bad generated_at", lambda d: _mutate(d, generated_at="yesterday"), "generated_at"),
     ("no flights", lambda d: _mutate(d, flights=[]), "non-empty list"),
     ("flight missing", lambda d: {**d, "flights": d["flights"][1:]}, "missing from the plan"),
-    ("unknown flight", lambda d: {**d, "flights": d["flights"] + [{**d["flights"][0], "flight": "SX999"}]},
+    ("unknown flight", lambda d: {**d, "flights": d["flights"] + [{**d["flights"][0], "flight": "SX9999"}]},
      "not a departure"),
     ("listed twice", lambda d: {**d, "flights": d["flights"] + [d["flights"][0]]}, "listed twice"),
     ("missing field", lambda d: _mutate(d, _first(d)["flight"], tail=...), "missing tail"),

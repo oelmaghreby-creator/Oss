@@ -26,7 +26,7 @@ def render(scn: Scenario, results: list[tuple[Solution, dict]]) -> str:
     w = out.append
     base_sol, base = results[0]
     w(f"# AUH operations optimizer: {scn.name} scenario\n")
-    w("Synthetic data: flights, stands and times are generated, not a real schedule.\n")
+    w(scn.data_note + "\n")
     w("## What happened\n")
     for e in scn.events:
         w(f"- {e}")

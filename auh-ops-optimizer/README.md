@@ -1,6 +1,6 @@
 # AUH operations optimizer (prototype)
 
-One operations-research model that plans **pushback, ground resources and dispatch recovery together**, so that no part of the airport is optimised at the expense of another. It runs on **synthetic** Abu Dhabi (AUH) hub data with Etihad-style fleet and banks. Flight numbers, stands and times are generated: none of it is a real schedule or the real airport layout.
+One operations-research model that plans **pushback, ground resources and dispatch recovery together**, so that no part of the airport is optimised at the expense of another. It runs on **synthetic** Abu Dhabi (AUH) hub data with Etihad-style fleet and banks. Flight numbers (made-up `SX` numbers), stands and times are generated: none of it is a real schedule or the real airport layout.
 
 Every delay minute costs **$75**. All other cost assumptions are in [`auh_ops/config.py`](auh_ops/config.py).
 
@@ -31,18 +31,18 @@ Events: arrival runway closed 07:10–07:35; 2 of 3 North-pier tugs out 06:30–
 
 | | Greedy FCFS | OR: lowest cost | OR: balanced |
 |---|---:|---:|---:|
-| **Total cost** | **$214,580** | **$157,235** | **$160,035** |
-| Saving vs greedy | - | $57,345 (27%) | $54,545 (25%) |
+| **Total cost** | **$214,580** | **$156,615** | **$158,125** |
+| Saving vs greedy | - | $57,965 (27%) | $56,455 (26%) |
 | Diversions | 2 | 1 | 1 |
-| Delay minutes | 468 | 519 | 513 |
+| Delay minutes | 468 | 517 | 521 |
 | Missed CTOTs | 0 | 0 | 0 |
-| Worst zone, average delay | 9.5 min | 11.2 min | **7.4 min** |
-| North / Central / South / Remote avg delay | 4.4 / 9.5 / 8.3 / 4.8 | 5.3 / 4.0 / 11.2 / 9.2 | **7.3 / 7.3 / 7.4 / 7.4** |
+| Worst zone, average delay | 9.5 min | 11.2 min | **7.5 min** |
+| North / Central / South / Remote avg delay | 4.4 / 9.5 / 8.3 / 4.8 | 5.0 / 9.1 / 11.2 / 4.6 | **7.4 / 7.4 / 7.5 / 7.4** |
 
 What this shows:
 
-- **Dispatch.** When the runway reopens at 07:35, three aircraft are at minimum fuel by 07:37, so one diversion is unavoidable. The A380 needs 3 minutes of wake separation behind it. Landing it first would push the other two past their fuel limits, so both would have to divert. FCFS lands in ETA order and ends with **two diversions**. The solver diverts one aircraft early (no holding fuel burned) and lands the other two. That decision is most of the $57k saving.
-- **No stripping.** The lowest-cost plan leaves South pier at 11.2 minutes average delay and the remote apron at 9.2, while Central pier gets 4.0. The balanced plan brings **all four zones to 7.3–7.4 minutes for $2,800 (1.8%) more**. That is the "price of fairness", and the fairness budget in `config.py` lets you set how much you will pay for it.
+- **Dispatch.** When the runway reopens at 07:35, three aircraft are at minimum fuel by 07:37, so one diversion is unavoidable. The A380 needs 3 minutes of wake separation behind it. Landing it first would push the other two past their fuel limits, so both would have to divert. FCFS lands in ETA order and ends with **two diversions**. The solver diverts one aircraft early (no holding fuel burned) and lands the other two. That decision is most of the $58k saving.
+- **No stripping.** The lowest-cost plan leaves South pier at 11.2 minutes average delay and Central pier at 9.1, while the remote apron gets 4.6. The balanced plan brings **all four zones to 7.4–7.5 minutes for $1,510 (1.0%) more**. That is the "price of fairness", and the fairness budget in `config.py` lets you set how much you will pay for it.
 - The OR plans have more delay minutes than greedy but cost less, because a diversion costs far more than tens of minutes of delay.
 
 On the undisrupted baseline the solver saves 15–17% against FCFS ($825–945). It does this by ordering landings so the aircraft that burn least hold longest, and by holding departures at the gate instead of queueing at the runway with engines running.
@@ -53,15 +53,15 @@ Same scenario, started from [`examples/published_plan.json`](examples/published_
 
 | Raw schedule → published plan | Greedy FCFS | OR: lowest cost | OR: balanced |
 |---|---:|---:|---:|
-| Total cost | $214,580 → $218,640 (+$4,060) | $157,235 → $160,980 (+$3,745) | $160,035 → $162,535 (+$2,500) |
+| Total cost | $214,580 → $218,640 (+$4,060) | $156,615 → $160,755 (+$4,140) | $158,125 → $163,195 (+$5,070) |
 | Diversions | 2 → 2 | 1 → 1 | 1 → 1 |
 | Missed CTOTs | 0 → 1 | 0 → 1 | 0 → 1 |
-| Worst zone, average delay | 9.5 → 9.5 min | 11.2 → 12.4 min | **7.4 → 7.8 min** |
-| Average TSAT after TOBT | 3.2 → 1.5 min | 3.8 → 2.0 min | 3.7 → 2.3 min |
+| Worst zone, average delay | 9.5 → 9.5 min | 11.2 → 12.4 min | **7.5 → 7.7 min** |
+| Average TSAT after TOBT | 3.2 → 1.5 min | 3.7 → 2.1 min | 3.8 → 2.4 min |
 
-- The retimes add 6–21 delay minutes, depending on the method. EY544's new TOBT (07:20) cannot reach its 07:26 CTOT (South pier: 5 min push and 13 min taxi), so every method misses that one slot ($3,375). No method can avoid it. The fix is a new slot, which is the network tool's job.
+- The retimes add 5–9 delay minutes, depending on the method. SX544's new TOBT (07:20) cannot reach its 07:26 CTOT (South pier: 5 min push and 13 min taxi), so every method misses that one slot ($3,375). No method can avoid it. The fix is a new slot, which is the network tool's job.
 - Because the plan's TOBTs already allow for the late inbounds, the hub holds departures at the gate for about half as long beyond their target (TSAT minus TOBT).
-- Balanced mode still keeps every zone at 7.7–7.8 minutes with the plan applied. The lowest-cost plan's worst zone gets worse (South pier, 12.4 minutes).
+- Balanced mode still keeps every zone at 7.5–7.7 minutes with the plan applied. The lowest-cost plan's worst zone gets worse (South pier, 12.4 minutes).
 - The plan's cancellation has no cost here: rebooking its passengers is counted by the network-recovery tool.
 
 Without `--deterministic`, numbers vary slightly between runs because the solver stops on a wall-clock limit. The disruption plans are good but not proven optimal: the report shows each solver lower bound.
@@ -76,10 +76,11 @@ python -m auh_ops --scenario baseline
 python -m auh_ops --scenario disruption --deterministic --time-limit 30   # identical results every run, slower
 python -m auh_ops --scenario disruption --workers 4 --html out/dashboard.html   # plus a shareable HTML dashboard
 python -m auh_ops --scenario disruption --plan examples/published_plan.json --html out/dashboard.html   # start from a published day plan
+python -m auh_ops --from-plan examples/from_plan_example.json --workers 4 --html out/dashboard.html   # build the day from a plan
 python -m pytest -q
 ```
 
-Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--seed` (different synthetic day), `--time-limit` (seconds per solver stage), `--workers`, `--html PATH` (dashboard), `--plan JSON` (published day plan, below).
+Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--seed` (different synthetic day), `--time-limit` (seconds per solver stage), `--workers`, `--html PATH` (dashboard), `--plan JSON` (published day plan mapped onto a built-in scenario, below), `--from-plan JSON` (a scenario built from the plan itself, below).
 
 ## Starting from a published day plan
 
@@ -92,7 +93,7 @@ The network-recovery tool (a separate project) owns tail swaps, crew legality an
   "generated_at": "2026-01-15T01:40:00Z",
   "source": "network-recovery",
   "flights": [
-    {"flight": "EY544", "dep": "AUH", "arr": "MUC",
+    {"flight": "SX544", "dep": "AUH", "arr": "MUC",
      "std_utc": "2026-01-15T03:06:00Z", "tobt_utc": "2026-01-15T03:20:00Z",
      "tail": "T17", "aircraft_type": "A320", "action": "RETIME", "note": "Catering late."}
   ]
@@ -125,6 +126,78 @@ The example [`examples/published_plan.json`](examples/published_plan.json) is sy
 
 The report (`out/report_disruption.md`) gets a section **Published plan applied first**. It lists the plan's actions, then gives each method's cost, diversions, delay minutes, missed CTOTs, zone averages, worst flight, and TSAT behaviour (average TSAT after TOBT, and how many TSATs moved) for the raw schedule and for the plan side by side, then every departure whose TSAT or CTOT outcome changed. `out/report_disruption_plan.md` is the full report for the plan run. The dashboard gets a switch between the two inputs and a comparison card at the top. Both come from one `compare()` in `compare.py`, so they agree.
 
+## Building the day from a plan (`--from-plan`)
+
+`--plan` maps a plan onto a built-in synthetic scenario and refuses any flight that is not in it. `--from-plan` instead builds the scenario from the plan, so the model can run whatever day the plan describes:
+
+```bash
+python -m auh_ops --from-plan PLAN.json [--workers N] [--time-limit S] [--html out/dashboard.html]
+```
+
+It takes the same file format as `--plan` (above) and writes `out/report_from_plan.md`, three `out/plan_from_plan_*.csv` files and, with `--html`, a one-view dashboard. `--scenario` and `--seed` are ignored, and `--plan` cannot be given as well. The code is in `auh_ops/from_plan.py`.
+
+How the scenario is built:
+
+- **Departures** come from the plan's lines with `dep` = `AUH`: flight, destination (`arr`), STD, TOBT, tail and aircraft type. The TOBT is the earliest off-block: the TSAT is never earlier, and delay is still measured against the STD, as with `--plan`.
+- **Cancellations** (`CANCEL`) are removed. They are listed in the dashboard as "cancelled by network plan" and never get a TSAT.
+- **Lines for other stations** (`dep` not AUH) are ignored and counted in the report.
+- **Hub resources** come from the synthetic airport in `airport.py`: 32 stands in 4 zones, 10 tugs, one arrival and one departure runway. No closures, tug outages or parked aircraft.
+- **Arrivals.** A plan lists departures only, so each departure's aircraft lands on a **synthetic inbound**. It is called `<flight>-IN`, its origin is `SYN`, and it has the same tail and type. It is due on-block its type's minimum turnaround plus `FROM_PLAN_TURN_BUFFER_MIN` (15 min) before the TOBT, with `FROM_PLAN_INBOUND_HOLD_MIN` (30 min) of holding fuel. Both values are labelled assumptions in `config.py`. Where inbounds would reach the arrival runway inside each other's wake separation, the earlier ones are brought forward until they fit. The synthetic arrivals therefore never need holding fuel on their own and cannot force a diversion that would cancel a planned departure. The planned stand is chosen first-fit: the smallest free stand that fits. The solver still lands it, picks its stand and turns it round, so `validate()` checks runway separation, stand conflicts, turnaround times and tug capacity exactly as for the built-in scenarios. This was chosen over a departures-only day with every aircraft already parked because a day plan can have more departures than the 32 stands, and a parked start would leave stands and turnarounds unchecked. The inbounds can still add small costs that are not in the plan, such as a stand change. The report lists them.
+- **CTOTs.** The plan format carries none, so in this mode no departure has a CTOT and missed CTOTs are always 0.
+- **Times.** Minute 0 is 06:00 local (02:00 UTC) on the latest day that still leaves room for the first synthetic inbound, so every time in the report and the dashboard is AUH local time. A plan may span at most `FROM_PLAN_MAX_SPAN_H` (36 h).
+
+**Aircraft types the airport doesn't know** are mapped by `map_type` in `airport.py`, ignoring case, spaces and hyphens:
+
+1. A fleet code (A320, A321, B789, B78X, A35K, B77W, A388) is used as is.
+2. A code in `TYPE_ALIASES` maps to the fleet type of the same stand size and wake class. Narrowbodies (A319, A20N, A21N, B738, B38M, E190, …) map to A320 or A321 (stand C). Widebodies (B788, A332/A333/A339, A359, B772/B773, B744, …) map to B789, B78X, A35K or B77W (stand E). Code-F types (A380, B748) map to A388 (stand F, 3 min wake separation).
+3. Anything else falls back to **B77W**: stand E, 90 min turnaround, 8 min push, 2 min separation. That is conservative for everything short of code F. An A380-class type must be named by one of the codes in step 2.
+
+Each mapping is listed in the report's "What happened" section.
+
+**A file is refused** with exit status 2 and every problem listed when:
+
+- the header is wrong (source, `generated_at`, empty `flights`);
+- an AUH line misses a field or has an empty text field, a non-UTC or non-whole-minute time, an unknown action, or a TOBT before its STD;
+- a `NONE` line's TOBT is not its STD, or a `RETIME` line's TOBT is;
+- the same flight is listed twice with the same STD, however the time is written;
+- one tail operates two departures too close together to leave and come back, or is listed with two aircraft types;
+- `dep` is not text (it is matched ignoring case and spaces), or a time is outside the years 2000–2100;
+- the plan spans more than 36 h, cancellations included;
+- or there is **no AUH departure to plan**: no line departs AUH, or every AUH departure is cancelled.
+
+A tail may operate several AUH departures in a day. Each one gets its own synthetic inbound.
+
+### Synthetic example
+
+[`examples/from_plan_example.json`](examples/from_plan_example.json) is a made-up plan for 2 March 2026. It has 34 AUH departures in three waves, 09:00–12:00 local: SX2001–SX2034, tails Z01–Z34 plus a spare Z90. None of these flights is in a built-in scenario, so `--plan` refuses the file. It has 3 RETIMEs, 1 SWAP and 2 CANCELs. One tail flies two departures. Three types are outside the fleet: A20N and B788 map by alias, XK7 by the fallback. Two lines for other stations are ignored. Full report: [`examples/report_from_plan.md`](examples/report_from_plan.md).
+
+Results from one run with the default settings (32 departures, 32 synthetic inbounds):
+
+| | Greedy FCFS | OR: lowest cost | OR: balanced |
+|---|---:|---:|---:|
+| **Total cost** | **$6,580** | **$5,950** | **$6,100** |
+| Saving vs greedy | - | $630 (10%) | $480 (7%) |
+| Diversions | 0 | 0 | 0 |
+| Delay minutes | 82 | 74 | 76 |
+| Missed CTOTs (none in the plan) | 0 | 0 | 0 |
+| Worst zone, average delay | 1.9 min (South) | 1.7 min (North) | **1.6 min (North)** |
+| Runway queue with engines on / tug loans | 19 min / 2 | 0 / 0 | 0 / 0 |
+
+- About 70% of the OR plans' delay is on the plan's three retimed flights, whose TOBTs are 18, 25 and 12 minutes past their STDs. No method can recover that delay, because the TSAT may not be earlier than the TOBT.
+- Greedy queues departures at the runway with engines running and borrows tugs. The solver holds them at the gate instead, saving $630 (10%).
+- This day is light, so there is little to balance. Balanced mode trims the worst zone from 1.7 to 1.6 minutes for $150 more. Both OR plans were proven optimal.
+- No synthetic inbound needs holding fuel, because they are spaced on the arrival runway (above). The one stand change in the OR plans comes from the synthetic first-fit stand plan, not from the plan file.
+
+### Running a real export
+
+Real plan files never go into this repository. The owner runs a real export locally from `~/.etihad-or-scoring/reports/`, with output outside the repo:
+
+```bash
+python -m auh_ops --from-plan ~/.etihad-or-scoring/reports/PLAN.json --out ~/.etihad-or-scoring/reports/auh-ops --html ~/.etihad-or-scoring/reports/auh-ops/dashboard.html
+```
+
+The report and dashboard then say that the departures come from the plan file and that only the inbounds and the airport are synthetic.
+
 ## Dashboard
 
 `--html PATH` writes one self-contained HTML page (no external files or network calls; works offline, on a phone, in light and dark mode) that puts the three methods side by side:
@@ -150,7 +223,9 @@ Example output: [`examples/dashboard_disruption.html`](examples/dashboard_disrup
 | `auh_ops/report.py` | Markdown report and CSV export |
 | `auh_ops/dashboard.py` | Self-contained HTML dashboard of the three methods |
 | `auh_ops/compare.py` | Raw schedule vs published plan, for the report and the dashboard |
-| `examples/published_plan.json` | Synthetic published day plan (4 RETIME, 1 SWAP, 1 CANCEL) |
+| `auh_ops/from_plan.py` | `--from-plan`: a scenario built straight from a published plan |
+| `examples/published_plan.json` | Synthetic published day plan for `--plan` (4 RETIME, 1 SWAP, 1 CANCEL) |
+| `examples/from_plan_example.json` | Synthetic published plan for `--from-plan`: its own flights (SX2001–SX2034), not those of a built-in scenario |
 
 ## Main modelling assumptions
 

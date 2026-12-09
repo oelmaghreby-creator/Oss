@@ -73,3 +73,14 @@ def cost_assumptions() -> list[dict]:
          "basis": "assumption"},
         {"item": "Balanced mode: tugs each zone keeps", "value": str(TUG_RESERVE_PER_ZONE), "basis": "assumption"},
     ]
+
+
+# --from-plan mode (a scenario built straight from a published plan). A plan lists departures
+# only, so every departure's aircraft arrives on a synthetic inbound. Assumptions, not data:
+# - the inbound is scheduled on-block its type's minimum turnaround plus this buffer before
+#   the TOBT, so an on-time inbound never delays the departure;
+FROM_PLAN_TURN_BUFFER_MIN = 15
+# - each synthetic inbound carries this many minutes of holding fuel beyond its ETA;
+FROM_PLAN_INBOUND_HOLD_MIN = 30
+# - the plan may span at most this many hours (from the first inbound to the last TOBT).
+FROM_PLAN_MAX_SPAN_H = 36

@@ -1,7 +1,7 @@
 """Synthetic AUH morning bank and disruption scenarios.
 
-Time is in minutes after 06:00 local. Flight numbers, routes and times are
-randomly generated and do not describe any real schedule.
+Time is in minutes after 06:00 local. Flight numbers (made-up "SX" numbers), routes
+and times are randomly generated and do not describe any real schedule.
 """
 
 from __future__ import annotations
@@ -77,6 +77,8 @@ class Scenario:
     horizon_ext: int = HORIZON_EXT
     plan: dict | None = None      # summary of the published plan applied, if any
     plan_actions: list[dict] = field(default_factory=list)   # every non-NONE plan line, as applied
+    data_note: str = "Synthetic data: flights, stands and times are generated, not a real schedule."
+    origin_utc: datetime = DAY_START_UTC   # minute 0 as a UTC instant (always 06:00 local)
 
     def zone_of_planned(self, dep: Departure) -> str:
         return dep.planned_zone
@@ -126,7 +128,7 @@ def generate(seed: int = 7, n_initial: int = 22, n_arrivals: int = 32, n_parked:
             break
         if not STANDS[stand].fits(AIRCRAFT[ac].size):
             ac = "A320"
-        dep = Departure(f"D{k + 1:02d}", f"EY{next(numbers)}", ac, dest(), std, STANDS[stand].zone, initial_stand=stand)
+        dep = Departure(f"D{k + 1:02d}", f"SX{next(numbers)}", ac, dest(), std, STANDS[stand].zone, initial_stand=stand)
         deps[dep.id] = dep
         release[stand] = std + AIRCRAFT[ac].push + buf
 
@@ -150,7 +152,7 @@ def generate(seed: int = 7, n_initial: int = 22, n_arrivals: int = 32, n_parked:
                 break
             sta += 5
         zone = STANDS[stand].zone
-        arr = Arrival(f"A{k + 1:02d}", f"EY{next(numbers)}", ac, origin, sta,
+        arr = Arrival(f"A{k + 1:02d}", f"SX{next(numbers)}", ac, origin, sta,
                       eta=sta - TAXI_IN[zone], max_hold=rng.randint(25, 40), planned_stand=stand)
         arrs[arr.id] = arr
         if special:
@@ -159,7 +161,7 @@ def generate(seed: int = 7, n_initial: int = 22, n_arrivals: int = 32, n_parked:
         std = sta + t.mtt + rng.randint(5, 30)
         if (special or rng.random() < 0.6) and std <= HORIZON - 20:
             n_dep += 1
-            dep = Departure(f"D{n_dep:02d}", f"EY{next(numbers)}", ac,
+            dep = Departure(f"D{n_dep:02d}", f"SX{next(numbers)}", ac,
                             "LHR" if special else dest(), std, zone, inbound=arr.id)
             deps[dep.id] = dep
             arr.rotation = dep.id
@@ -234,36 +236,31 @@ class PlanError(ValueError):
     """A published plan that does not fit the scenario. The message lists every problem."""
 
 
-def to_utc(t: int) -> str:
+def to_utc(t: int, origin: datetime = DAY_START_UTC) -> str:
     """Scenario minute -> ISO-8601 UTC, e.g. 0 -> '2026-01-15T02:00:00Z'."""
-    return (DAY_START_UTC + timedelta(minutes=t)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return (origin + timedelta(minutes=t)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def from_utc(value: str) -> int:
-    """ISO-8601 UTC -> scenario minute. Must carry an explicit UTC offset and be a whole minute."""
+def parse_utc(value: str) -> datetime:
+    """ISO-8601 UTC string -> aware datetime. Must carry an explicit UTC offset and be a whole minute."""
     if not isinstance(value, str):
         raise ValueError(f"expected an ISO-8601 UTC string, got {value!r}")
     dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if dt.tzinfo is None or dt.utcoffset() != timedelta(0):
         raise ValueError(f"{value!r} is not UTC (use a trailing Z or +00:00)")
-    seconds = (dt - DAY_START_UTC).total_seconds()
-    if seconds % 60:
+    if dt.second or dt.microsecond:
         raise ValueError(f"{value!r} is not a whole minute")
-    return int(seconds // 60)
+    return dt
 
 
-def load_plan(scn: Scenario, plan: str | Path | dict) -> Scenario:
-    """Start from a network-recovery tool's published day plan instead of the raw schedule.
+def from_utc(value: str, origin: datetime = DAY_START_UTC) -> int:
+    """ISO-8601 UTC -> scenario minute. Must carry an explicit UTC offset and be a whole minute."""
+    return int((parse_utc(value) - origin).total_seconds() // 60)
 
-    Returns a copy of ``scn`` in which, per departure:
-    - ``tobt_utc`` becomes its TOBT, the earliest it may leave the stand;
-    - ``tail`` and ``aircraft_type`` replace the scheduled ones (on a turnaround the
-      inbound leg is flown by the same tail, so it changes too);
-    - ``CANCEL`` removes the departure; its aircraft stays on its stand.
 
-    Raises PlanError, listing every problem, when the file is malformed or its
-    flights do not match the scenario's departures one for one.
-    """
+def read_plan_doc(plan: str | Path | dict) -> tuple[dict, list[str], list]:
+    """Read a published plan and check its header. Returns (document, header problems, flight lines).
+    Raises PlanError at once when there is nothing to check further."""
     if isinstance(plan, (str, Path)):
         try:
             doc = json.loads(Path(plan).read_text(encoding="utf-8"))
@@ -285,6 +282,27 @@ def load_plan(scn: Scenario, plan: str | Path | dict) -> Scenario:
     lines = doc.get("flights")
     if not isinstance(lines, list) or not lines:
         raise PlanError("; ".join(errs + ["flights must be a non-empty list"]))
+    return doc, errs, lines
+
+
+def plan_rejected(errs: list[str]) -> PlanError:
+    return PlanError(f"published plan rejected ({len(errs)} problem{'s' * (len(errs) > 1)}):\n  - "
+                     + "\n  - ".join(errs))
+
+
+def load_plan(scn: Scenario, plan: str | Path | dict) -> Scenario:
+    """Start from a network-recovery tool's published day plan instead of the raw schedule.
+
+    Returns a copy of ``scn`` in which, per departure:
+    - ``tobt_utc`` becomes its TOBT, the earliest it may leave the stand;
+    - ``tail`` and ``aircraft_type`` replace the scheduled ones (on a turnaround the
+      inbound leg is flown by the same tail, so it changes too);
+    - ``CANCEL`` removes the departure; its aircraft stays on its stand.
+
+    Raises PlanError, listing every problem, when the file is malformed or its
+    flights do not match the scenario's departures one for one.
+    """
+    doc, errs, lines = read_plan_doc(plan)
 
     out = copy.deepcopy(scn)
     by_flight = {d.flight: d for d in out.departures.values()}
@@ -371,8 +389,7 @@ def load_plan(scn: Scenario, plan: str | Path | dict) -> Scenario:
         if ln.get("action") == "SWAP" and ln["tail"] in grounded:
             errs.append(f"{fl}: SWAP to tail {ln['tail']}, but {grounded[ln['tail']]}")
     if errs:
-        raise PlanError(f"published plan rejected ({len(errs)} problem{'s' * (len(errs) > 1)}):\n  - "
-                        + "\n  - ".join(errs))
+        raise plan_rejected(errs)
 
     counts = {a: 0 for a in PLAN_ACTIONS}
     for fl, line in seen.items():

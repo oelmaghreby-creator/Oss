@@ -136,11 +136,14 @@ def build_view(key: str, label: str, scn: Scenario, results: list[tuple[Solution
     }
 
 
-def build_data(views: list[dict], comparison: dict | None = None) -> dict:
+SYNTHETIC_NOTE = ("Synthetic data. Flight numbers, stands, times and the airport layout are generated; "
+                  "none of it is a real schedule or the real AUH layout.")
+
+
+def build_data(views: list[dict], comparison: dict | None = None, data_note: str = SYNTHETIC_NOTE) -> dict:
     return {
         "title": "AUH last-hour operations: three methods compared",
-        "synthetic": ("Synthetic data. Flight numbers, stands, times and the airport layout are generated; "
-                      "none of it is a real schedule or the real AUH layout."),
+        "synthetic": data_note,
         "delay_usd_per_min": config.DELAY_COST_PER_MIN,
         "assumptions": config.cost_assumptions(),
         "hold_fuel": [{"ac": k, "usd_per_min": t.hold_usd} for k, t in AIRCRAFT.items()],

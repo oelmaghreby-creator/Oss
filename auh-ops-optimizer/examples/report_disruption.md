@@ -6,11 +6,11 @@ Synthetic data: flights, stands and times are generated, not a real schedule.
 
 - Arrival runway 31L closed 07:10-07:35 for a runway inspection.
 - North pier: 2 of 3 tugs unserviceable 06:30-09:30.
-- EY935 from LHR (A380) ETA 07:22 with only 14 min holding fuel: hold or divert?
-- EY326 from SYD (B78X) is 25 min late (ETA 07:21).
-- EY163 from MAD (B78X) is 21 min late (ETA 07:09).
-- EY328 from MAD (A320) is 16 min late (ETA 06:56).
-- EY670 from DAC (B78X) is 31 min late (ETA 07:27).
+- SX935 from LHR (A380) ETA 07:22 with only 14 min holding fuel: hold or divert?
+- SX326 from SYD (B78X) is 25 min late (ETA 07:21).
+- SX163 from MAD (B78X) is 21 min late (ETA 07:09).
+- SX328 from MAD (A320) is 16 min late (ETA 06:56).
+- SX670 from DAC (B78X) is 31 min late (ETA 07:27).
 
 32 arrivals and 38 departures between 06:00 and 11:00, 32 stands in 4 zones, 10 tugs.
 
@@ -18,18 +18,18 @@ Synthetic data: flights, stands and times are generated, not a real schedule.
 
 | | Greedy FCFS | OR: lowest cost | OR: balanced |
 |---|---:|---:|---:|
-| **Total cost** | **$214,580** | **$157,235** | **$160,035** |
-| Saving vs Greedy FCFS | - | $57,345 (27%) | $54,545 (25%) |
-| Delay minutes (x $75) | 468 = $35,100 | 519 = $38,925 | 513 = $38,475 |
+| **Total cost** | **$214,580** | **$156,615** | **$158,125** |
+| Saving vs Greedy FCFS | - | $57,965 (27%) | $56,455 (26%) |
+| Delay minutes (x $75) | 468 = $35,100 | 517 = $38,775 | 521 = $39,075 |
 | Diversions | 2 = $163,250 | 1 = $103,750 | 1 = $103,750 |
-| Airborne holding | 238 min = $14,340 | 242 min = $13,290 | 242 min = $13,760 |
-| Runway queue, engines on | 14 min = $240 | 1 min = $20 | 0 min = $0 |
+| Airborne holding | 238 min = $14,340 | 242 min = $13,220 | 242 min = $13,210 |
+| Runway queue, engines on | 14 min = $240 | 1 min = $20 | 2 min = $40 |
 | CTOT slots missed | 0 = $0 | 0 = $0 | 0 = $0 |
-| Stand changes | 4 = $1,600 | 3 = $1,200 | 10 = $4,000 |
+| Stand changes | 4 = $1,600 | 2 = $800 | 5 = $2,000 |
 | Tugs borrowed across zones | 1 = $50 | 1 = $50 | 1 = $50 |
-| Departures within 15 min of STD | 92% | 92% | 95% |
-| Worst flight delay | 51 min (EY670) | 47 min (EY670) | 52 min (EY326) |
-| Worst zone, average delay | Central pier 9.5 min | South pier 11.2 min | South pier 7.4 min |
+| Departures within 15 min of STD | 92% | 92% | 89% |
+| Worst flight delay | 51 min (SX670) | 49 min (SX670) | 47 min (SX670) |
+| Worst zone, average delay | Central pier 9.5 min | South pier 11.2 min | South pier 7.5 min |
 | Solver | heuristic, 0.0s | FEASIBLE, 30.0s | FEASIBLE, 90.1s |
 
 ## Delay by zone (is any area stripped to serve another?)
@@ -38,10 +38,10 @@ Average delay per flight planned in the zone (minutes), then worst flight, then 
 
 | Zone | Greedy FCFS | OR: lowest cost | OR: balanced |
 |---|---:|---:|---:|
-| North pier | 4.4 avg / 47 max / 1 over 30 | 5.3 avg / 47 max / 1 over 30 | 7.3 avg / 51 max / 2 over 30 |
-| Central pier | 9.5 avg / 51 max / 2 over 30 | 4.0 avg / 28 max / 0 over 30 | 7.3 avg / 52 max / 2 over 30 |
-| South pier | 8.3 avg / 45 max / 2 over 30 | 11.2 avg / 45 max / 2 over 30 | 7.4 avg / 27 max / 0 over 30 |
-| Remote apron | 4.8 avg / 20 max / 0 over 30 | 9.2 avg / 47 max / 2 over 30 | 7.4 avg / 43 max / 1 over 30 |
+| North pier | 4.4 avg / 47 max / 1 over 30 | 5.0 avg / 47 max / 1 over 30 | 7.4 avg / 47 max / 2 over 30 |
+| Central pier | 9.5 avg / 51 max / 2 over 30 | 9.1 avg / 49 max / 2 over 30 | 7.4 avg / 47 max / 2 over 30 |
+| South pier | 8.3 avg / 45 max / 2 over 30 | 11.2 avg / 45 max / 2 over 30 | 7.5 avg / 27 max / 0 over 30 |
+| Remote apron | 4.8 avg / 20 max / 0 over 30 | 4.6 avg / 20 max / 0 over 30 | 7.4 avg / 44 max / 2 over 30 |
 
 - Greedy FCFS tug loans: Central pier to North pier: 1
 - OR: lowest cost tug loans: Central pier to North pier: 1
@@ -51,27 +51,27 @@ Average delay per flight planned in the zone (minutes), then worst flight, then 
 
 | Flight | Type | ETA | Fuel to hold | Greedy FCFS | OR: lowest cost | OR: balanced |
 |---|---|---|---:|---|---|---|
-| EY160 MNL | A320 | 06:24 | 32 min | land 06:24, hold 0, stand R5 | land 06:26, hold 2, stand R5 | land 06:24, hold 0, stand R5 |
-| EY946 DAC | B77W | 06:24 | 40 min | land 06:26, hold 2, stand C3 | land 06:24, hold 0, stand C3 | land 06:26, hold 2, stand C3 |
-| EY699 PVG | A321 | 06:54 | 33 min | land 06:54, hold 0, stand R6 | land 07:00, hold 6, stand R6 | land 06:54, hold 0, stand R6 |
-| EY506 ZRH | B78X | 06:54 | 33 min | land 06:56, hold 2, stand C5 | land 06:54, hold 0, stand C5 | land 06:58, hold 4, stand C5 |
-| EY328 MAD | A320 | 06:56 | 31 min | land 06:58, hold 2, stand R7 | land 06:56, hold 0, stand R7 | land 06:56, hold 0, stand R7 |
-| EY396 MAN | B78X | 06:57 | 27 min | land 07:00, hold 3, stand C4 | land 07:02, hold 5, stand C4 | land 07:02, hold 5, stand S2 (was C4) |
-| EY529 MUC | B77W | 06:58 | 33 min | land 07:02, hold 4, stand N1 | land 06:58, hold 0, stand N1 | land 07:00, hold 2, stand N1 |
-| EY163 MAD | B78X | 07:09 | 28 min | land 07:35, hold 26, stand N4 | land 07:35, hold 26, stand N4 | land 07:35, hold 26, stand R4 (was N4) |
-| EY220 JNB | B789 | 07:11 | 33 min | land 07:37, hold 26, stand C6 | land 07:39, hold 28, stand C6 | land 07:39, hold 28, stand S4 (was C6) |
-| EY653 MAN | A320 | 07:12 | 25 min | **DIVERT** | land 07:37, hold 25, stand S7 | land 07:37, hold 25, stand S7 |
-| EY415 FCO | A320 | 07:19 | 30 min | land 07:39, hold 20, stand S5 | land 07:47, hold 28, stand S5 | land 07:43, hold 24, stand S5 |
-| EY326 SYD | B78X | 07:21 | 37 min | land 07:41, hold 20, stand S2 | land 07:41, hold 20, stand S2 | land 07:47, hold 26, stand C6 (was S2) |
-| EY935 LHR | A388 | 07:22 | 14 min | **DIVERT** | **DIVERT** | **DIVERT** |
-| EY285 CMB | B789 | 07:23 | 30 min | land 07:43, hold 20, stand R1 | land 07:43, hold 20, stand R1 | land 07:41, hold 18, stand R1 |
-| EY695 JFK | B78X | 07:24 | 25 min | land 07:45, hold 21, stand S4 | land 07:49, hold 25, stand S4 | land 07:49, hold 25, stand N4 (was S4) |
-| EY670 DAC | B78X | 07:27 | 35 min | land 07:47, hold 20, stand C1 | land 07:45, hold 18, stand R4 (was C1) | land 07:45, hold 18, stand N2 (was C1) |
-| EY954 ICN | B78X | 07:33 | 40 min | land 07:49, hold 16, stand R2 | land 07:53, hold 20, stand R2 | land 07:51, hold 18, stand R2 |
-| EY754 PVG | B789 | 07:41 | 38 min | land 07:51, hold 10, stand S1 | land 07:55, hold 14, stand S1 | land 07:55, hold 14, stand S1 |
-| EY481 DEL | B789 | 07:48 | 34 min | land 07:53, hold 5, stand R4 | land 07:51, hold 3, stand N2 (was R4) | land 07:53, hold 5, stand C4 (was R4) |
-| EY161 RUH | B789 | 08:39 | 32 min | land 08:39, hold 0, stand C5 (was S2) | land 08:41, hold 2, stand C6 (was S2) | land 08:41, hold 2, stand C5 (was S2) |
-| EY644 SIN | A320 | 08:39 | 31 min | land 08:41, hold 2, stand R7 | land 08:39, hold 0, stand R7 | land 08:39, hold 0, stand R7 |
+| SX160 MNL | A320 | 06:24 | 32 min | land 06:24, hold 0, stand R5 | land 06:26, hold 2, stand R5 | land 06:26, hold 2, stand R5 |
+| SX946 DAC | B77W | 06:24 | 40 min | land 06:26, hold 2, stand C3 | land 06:24, hold 0, stand C3 | land 06:24, hold 0, stand C3 |
+| SX699 PVG | A321 | 06:54 | 33 min | land 06:54, hold 0, stand R6 | land 07:02, hold 8, stand R6 | land 07:02, hold 8, stand R6 |
+| SX506 ZRH | B78X | 06:54 | 33 min | land 06:56, hold 2, stand C5 | land 06:54, hold 0, stand C5 | land 06:54, hold 0, stand C5 |
+| SX328 MAD | A320 | 06:56 | 31 min | land 06:58, hold 2, stand R7 | land 06:56, hold 0, stand R7 | land 06:56, hold 0, stand R7 |
+| SX396 MAN | B78X | 06:57 | 27 min | land 07:00, hold 3, stand C4 | land 07:00, hold 3, stand C4 | land 07:00, hold 3, stand C4 |
+| SX529 MUC | B77W | 06:58 | 33 min | land 07:02, hold 4, stand N1 | land 06:58, hold 0, stand N1 | land 06:58, hold 0, stand N1 |
+| SX163 MAD | B78X | 07:09 | 28 min | land 07:35, hold 26, stand N4 | land 07:35, hold 26, stand N4 | land 07:35, hold 26, stand N4 |
+| SX220 JNB | B789 | 07:11 | 33 min | land 07:37, hold 26, stand C6 | land 07:39, hold 28, stand C6 | land 07:39, hold 28, stand S2 (was C6) |
+| SX653 MAN | A320 | 07:12 | 25 min | **DIVERT** | land 07:37, hold 25, stand S7 | land 07:37, hold 25, stand S7 |
+| SX415 FCO | A320 | 07:19 | 30 min | land 07:39, hold 20, stand S5 | land 07:47, hold 28, stand S5 | land 07:47, hold 28, stand N7 (was S5) |
+| SX326 SYD | B78X | 07:21 | 37 min | land 07:41, hold 20, stand S2 | land 07:41, hold 20, stand S2 | land 07:41, hold 20, stand R1 (was S2) |
+| SX935 LHR | A388 | 07:22 | 14 min | **DIVERT** | **DIVERT** | **DIVERT** |
+| SX285 CMB | B789 | 07:23 | 30 min | land 07:43, hold 20, stand R1 | land 07:43, hold 20, stand R1 | land 07:45, hold 22, stand C6 (was R1) |
+| SX695 JFK | B78X | 07:24 | 25 min | land 07:45, hold 21, stand S4 | land 07:49, hold 25, stand S4 | land 07:49, hold 25, stand S4 |
+| SX670 DAC | B78X | 07:27 | 35 min | land 07:47, hold 20, stand C1 | land 07:45, hold 18, stand C1 | land 07:43, hold 16, stand C1 |
+| SX954 ICN | B78X | 07:33 | 40 min | land 07:49, hold 16, stand R2 | land 07:51, hold 18, stand R2 | land 07:51, hold 18, stand R2 |
+| SX754 PVG | B789 | 07:41 | 38 min | land 07:51, hold 10, stand S1 | land 07:53, hold 12, stand S1 | land 07:55, hold 14, stand S1 |
+| SX481 DEL | B789 | 07:48 | 34 min | land 07:53, hold 5, stand R4 | land 07:55, hold 7, stand R4 | land 07:53, hold 5, stand R4 |
+| SX161 RUH | B789 | 08:39 | 32 min | land 08:39, hold 0, stand C5 (was S2) | land 08:41, hold 2, stand C6 (was S2) | land 08:41, hold 2, stand S2 |
+| SX644 SIN | A320 | 08:39 | 31 min | land 08:41, hold 2, stand R7 | land 08:39, hold 0, stand R7 | land 08:39, hold 0, stand R7 |
 
 ## Departure plan: OR: balanced
 
@@ -79,44 +79,44 @@ TOBT is the earliest off-block (the published plan's target, else STD). TSAT is 
 
 | Flight | Dest | Type | Tail | Stand | STD | TOBT | TSAT | Tug from | Take-off | Delay | CTOT |
 |---|---|---|---|---|---|---|---|---|---|---:|---|
-| EY431 | MUC | B77W | T01 | N3 | 06:10 | 06:10 | 06:10 | North pier | 06:27 | 0 | 06:28 kept |
-| EY254 | KUL | B78X | T02 | N6 | 06:16 | 06:16 | 06:16 | North pier | 06:32 | 0 | - |
-| EY504 | ZRH | B78X | T03 | C3 | 06:17 | 06:17 | 06:17 | Central pier | 06:35 | 0 | 06:39 kept |
-| EY766 | MEL | A388 | T04 | N2 | 06:18 | 06:18 | 06:19 | North pier | 06:37 | 1 | - |
-| EY149 | JNB | A320 | T05 | S6 | 06:22 | 06:22 | 06:22 | South pier | 06:40 | 0 | - |
-| EY174 | ICN | A321 | T06 | R8 | 06:23 | 06:23 | 06:24 | Remote apron | 06:44 | 1 | - |
-| EY940 | VIE | A320 | T07 | R6 | 06:23 | 06:23 | 06:26 | Remote apron | 06:46 | 3 | 06:49 kept |
-| EY648 | MEL | B789 | T08 | N4 | 06:24 | 06:24 | 06:26 | North pier | 06:42 | 2 | - |
-| EY196 | SYD | A388 | T09 | N1 | 06:29 | 06:29 | 06:32 | Central pier (loan) | 06:50 | 3 | - |
-| EY474 | MUC | B789 | T10 | C2 | 06:30 | 06:30 | 06:30 | Central pier | 06:48 | 0 | 06:48 kept |
-| EY696 | KTM | B789 | T11 | C5 | 06:34 | 06:34 | 06:35 | Central pier | 06:53 | 1 | - |
-| EY159 | CAI | B77W | T12 | N5 | 06:36 | 06:36 | 06:38 | North pier | 06:55 | 2 | - |
-| EY619 | ZRH | A35K | T13 | C4 | 06:53 | 06:53 | 06:53 | Central pier | 07:11 | 0 | 07:11 kept |
-| EY319 | SYD | B789 | T14 | C6 | 07:00 | 07:00 | 07:00 | Central pier | 07:18 | 0 | - |
-| EY138 | KUL | B789 | T15 | S4 | 07:01 | 07:01 | 07:01 | South pier | 07:21 | 0 | - |
-| EY188 | KUL | B789 | T16 | R3 | 07:01 | 07:01 | 07:01 | Remote apron | 07:23 | 0 | - |
-| EY544 | MUC | A320 | T17 | S5 | 07:06 | 07:06 | 07:07 | South pier | 07:25 | 1 | 07:26 kept |
-| EY528 | KTM | B789 | T18 | R1 | 07:11 | 07:11 | 07:11 | Remote apron | 07:33 | 0 | - |
-| EY171 | KUL | B77W | T19 | R2 | 07:18 | 07:18 | 07:18 | Remote apron | 07:41 | 0 | - |
-| EY346 | DEL | A35K | T20 | S1 | 07:22 | 07:22 | 07:23 | South pier | 07:43 | 1 | - |
-| EY192 | NBO | B77W | T21 | R4 | 07:26 | 07:26 | 07:26 | Remote apron | 07:49 | 0 | - |
-| EY664 | MNL | B77W | T22 | S3 | 07:31 | 07:31 | 07:31 | South pier | 07:52 | 0 | - |
-| EY745 | JFK | A320 | T24 | R7 | 07:47 | 07:47 | 07:47 | Remote apron | 08:07 | 0 | - |
-| EY226 | MNL | B789 | T23 | N3 | 08:14 | 08:14 | 08:14 | North pier | 08:30 | 0 | - |
-| EY673 | FCO | A320 | T30 | S5 | 08:24 | 08:24 | 08:35 | South pier | 08:53 | 11 | 08:48 kept |
-| EY236 | COK | B78X | T28 | N2 | 08:31 | 08:31 | 09:15 | North pier | 09:31 | 42 | - |
-| EY147 | NBO | B78X | T27 | C6 | 08:32 | 08:32 | 09:15 | Central pier | 09:33 | 41 | - |
-| EY690 | BOM | B78X | T25 | R4 | 08:48 | 08:48 | 09:01 | Remote apron | 09:23 | 19 | - |
-| EY150 | DAC | B78X | T26 | C5 | 08:51 | 08:51 | 08:51 | Central pier | 09:09 | 0 | - |
-| EY205 | FCO | B789 | T32 | R1 | 08:57 | 08:57 | 09:03 | Remote apron | 09:25 | 6 | 09:20 kept |
-| EY684 | SIN | B789 | T29 | S4 | 08:58 | 08:58 | 09:01 | South pier | 09:21 | 5 | - |
-| EY292 | CAI | B789 | T33 | S1 | 09:29 | 09:29 | 09:29 | South pier | 09:49 | 0 | - |
-| EY798 | LHR | A388 | T31 | - | 09:30 | 09:30 | inbound diverted | - | - | - | - |
-| EY199 | MUC | B789 | T34 | C4 | 09:36 | 09:36 | 09:38 | Central pier | 09:56 | 0 | 10:01 kept |
-| EY537 | CDG | A320 | T38 | R7 | 09:46 | 09:46 | 09:46 | Remote apron | 10:06 | 0 | 10:10 kept |
-| EY608 | NRT | B789 | T37 | C1 | 10:03 | 10:03 | 10:03 | Central pier | 10:21 | 0 | - |
-| EY677 | CAI | B77W | T35 | N3 | 10:09 | 10:09 | 10:09 | North pier | 10:26 | 0 | - |
-| EY733 | COK | B789 | T36 | C5 | 10:28 | 10:28 | 10:28 | Central pier | 10:46 | 0 | - |
+| SX431 | MUC | B77W | T01 | N3 | 06:10 | 06:10 | 06:10 | North pier | 06:27 | 0 | 06:28 kept |
+| SX254 | KUL | B78X | T02 | N6 | 06:16 | 06:16 | 06:16 | North pier | 06:32 | 0 | - |
+| SX504 | ZRH | B78X | T03 | C3 | 06:17 | 06:17 | 06:17 | Central pier | 06:35 | 0 | 06:39 kept |
+| SX766 | MEL | A388 | T04 | N2 | 06:18 | 06:18 | 06:19 | North pier | 06:37 | 1 | - |
+| SX149 | JNB | A320 | T05 | S6 | 06:22 | 06:22 | 06:24 | South pier | 06:42 | 2 | - |
+| SX174 | ICN | A321 | T06 | R8 | 06:23 | 06:23 | 06:26 | Remote apron | 06:46 | 3 | - |
+| SX940 | VIE | A320 | T07 | R6 | 06:23 | 06:23 | 06:24 | Remote apron | 06:44 | 1 | 06:49 kept |
+| SX648 | MEL | B789 | T08 | N4 | 06:24 | 06:24 | 06:24 | North pier | 06:40 | 0 | - |
+| SX196 | SYD | A388 | T09 | N1 | 06:29 | 06:29 | 06:32 | Central pier (loan) | 06:50 | 3 | - |
+| SX474 | MUC | B789 | T10 | C2 | 06:30 | 06:30 | 06:30 | Central pier | 06:48 | 0 | 06:48 kept |
+| SX696 | KTM | B789 | T11 | C5 | 06:34 | 06:34 | 06:37 | Central pier | 06:55 | 3 | - |
+| SX159 | CAI | B77W | T12 | N5 | 06:36 | 06:36 | 06:36 | North pier | 06:53 | 0 | - |
+| SX619 | ZRH | A35K | T13 | C4 | 06:53 | 06:53 | 06:53 | Central pier | 07:11 | 0 | 07:11 kept |
+| SX319 | SYD | B789 | T14 | C6 | 07:00 | 07:00 | 07:00 | Central pier | 07:18 | 0 | - |
+| SX138 | KUL | B789 | T15 | S4 | 07:01 | 07:01 | 07:01 | South pier | 07:21 | 0 | - |
+| SX188 | KUL | B789 | T16 | R3 | 07:01 | 07:01 | 07:01 | Remote apron | 07:23 | 0 | - |
+| SX544 | MUC | A320 | T17 | S5 | 07:06 | 07:06 | 07:07 | South pier | 07:25 | 1 | 07:26 kept |
+| SX528 | KTM | B789 | T18 | R1 | 07:11 | 07:11 | 07:11 | Remote apron | 07:33 | 0 | - |
+| SX171 | KUL | B77W | T19 | R2 | 07:18 | 07:18 | 07:18 | Remote apron | 07:41 | 0 | - |
+| SX346 | DEL | A35K | T20 | S1 | 07:22 | 07:22 | 07:23 | South pier | 07:43 | 1 | - |
+| SX192 | NBO | B77W | T21 | R4 | 07:26 | 07:26 | 07:26 | Remote apron | 07:49 | 0 | - |
+| SX664 | MNL | B77W | T22 | S3 | 07:31 | 07:31 | 07:31 | South pier | 07:52 | 0 | - |
+| SX745 | JFK | A320 | T24 | R7 | 07:47 | 07:47 | 07:47 | Remote apron | 08:07 | 0 | - |
+| SX226 | MNL | B789 | T23 | N3 | 08:14 | 08:14 | 08:14 | North pier | 08:30 | 0 | - |
+| SX673 | FCO | A320 | T30 | N7 | 08:24 | 08:24 | 08:42 | North pier | 08:56 | 14 | 08:48 kept |
+| SX236 | COK | B78X | T28 | C1 | 08:31 | 08:31 | 09:13 | Central pier | 09:31 | 42 | - |
+| SX147 | NBO | B78X | T27 | R1 | 08:32 | 08:32 | 09:07 | Remote apron | 09:29 | 37 | - |
+| SX690 | BOM | B78X | T25 | N4 | 08:48 | 08:48 | 09:05 | North pier | 09:23 | 19 | - |
+| SX150 | DAC | B78X | T26 | C5 | 08:51 | 08:51 | 08:51 | Central pier | 09:09 | 0 | - |
+| SX205 | FCO | B789 | T32 | C6 | 08:57 | 08:57 | 09:08 | Central pier | 09:26 | 7 | 09:20 kept |
+| SX684 | SIN | B789 | T29 | S2 | 08:58 | 08:58 | 09:01 | South pier | 09:21 | 5 | - |
+| SX292 | CAI | B789 | T33 | S1 | 09:29 | 09:29 | 09:29 | South pier | 09:49 | 0 | - |
+| SX798 | LHR | A388 | T31 | - | 09:30 | 09:30 | inbound diverted | - | - | - | - |
+| SX199 | MUC | B789 | T34 | R4 | 09:36 | 09:36 | 09:36 | Remote apron | 09:58 | 0 | 10:01 kept |
+| SX537 | CDG | A320 | T38 | R7 | 09:46 | 09:46 | 09:46 | Remote apron | 10:06 | 0 | 10:10 kept |
+| SX608 | NRT | B789 | T37 | N2 | 10:03 | 10:03 | 10:03 | North pier | 10:19 | 0 | - |
+| SX677 | CAI | B77W | T35 | N3 | 10:09 | 10:09 | 10:09 | North pier | 10:26 | 0 | - |
+| SX733 | COK | B789 | T36 | S2 | 10:28 | 10:28 | 10:28 | South pier | 10:48 | 0 | - |
 
 ## Cost assumptions
 
@@ -128,10 +128,10 @@ TOBT is the earliest off-block (the published plan's target, else STD). TSAT is 
 
 ## Solver notes
 
-- OR: lowest cost: cost stage: FEASIBLE, 157,235 USD (lower bound 139,880)
-- OR: balanced: cost stage: FEASIBLE, 157,350 USD (lower bound 139,730)
-- OR: balanced: fairness stage: FEASIBLE, worst zone average 7.4 min, worst flight 52 min, cost budget 162,070 USD
-- OR: balanced: final cost stage: FEASIBLE, 160,035 USD
+- OR: lowest cost: cost stage: FEASIBLE, 156,615 USD (lower bound 152,555)
+- OR: balanced: cost stage: FEASIBLE, 156,615 USD (lower bound 152,555)
+- OR: balanced: fairness stage: FEASIBLE, worst zone average 7.5 min, worst flight 47 min, cost budget 161,313 USD
+- OR: balanced: final cost stage: FEASIBLE, 158,125 USD
 
 ## Published plan applied first
 
@@ -139,30 +139,30 @@ Source: `network-recovery`, generated 2026-01-15T01:40:00Z. 32 NONE, 4 RETIME, 1
 
 | Flight | Action | STD | TOBT | Tail / type | Note |
 |---|---|---|---|---|---|
-| EY159 CAI | SWAP | 06:36 | 06:36 | T12 B77W -> T90 B789 | T12 AOG (hydraulic leak). Spare B789 T90 towed to stand N5. |
-| EY544 MUC | RETIME | 07:06 | 07:20 | T17 | Catering late. TOBT later than the CTOT window allows; slot revision requested. |
-| EY171 KUL | RETIME | 07:18 | 07:30 | T19 | Crew reporting late after a hotel transport delay. |
-| EY236 COK | RETIME | 08:31 | 09:00 | T28 | Inbound EY670 from DAC 31 min late: TOBT set to its earliest turnaround. |
-| EY147 NBO | RETIME | 08:32 | 08:50 | T27 | Inbound EY326 from SYD 25 min late: TOBT set to its earliest turnaround. |
-| EY690 BOM | CANCEL | 08:48 | - | - | Inbound EY163 late; crew would exceed duty limits. Passengers rebooked by network recovery. |
+| SX159 CAI | SWAP | 06:36 | 06:36 | T12 B77W -> T90 B789 | T12 AOG (hydraulic leak). Spare B789 T90 towed to stand N5. |
+| SX544 MUC | RETIME | 07:06 | 07:20 | T17 | Catering late. TOBT later than the CTOT window allows; slot revision requested. |
+| SX171 KUL | RETIME | 07:18 | 07:30 | T19 | Crew reporting late after a hotel transport delay. |
+| SX236 COK | RETIME | 08:31 | 09:00 | T28 | Inbound SX670 from DAC 31 min late: TOBT set to its earliest turnaround. |
+| SX147 NBO | RETIME | 08:32 | 08:50 | T27 | Inbound SX326 from SYD 25 min late: TOBT set to its earliest turnaround. |
+| SX690 BOM | CANCEL | 08:48 | - | - | Inbound SX163 late; crew would exceed duty limits. Passengers rebooked by network recovery. |
 
 ### Raw schedule vs published plan, per method
 
 | | Greedy FCFS: raw | plan | change | OR: lowest cost: raw | plan | change | OR: balanced: raw | plan | change |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Total cost | $214,580 | $218,640 | +$4,060 | $157,235 | $160,980 | +$3,745 | $160,035 | $162,535 | +$2,500 |
+| Total cost | $214,580 | $218,640 | +$4,060 | $156,615 | $160,755 | +$4,140 | $158,125 | $163,195 | +$5,070 |
 | Diversions | 2 | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |
-| Delay minutes | 468 | 477 | +9 | 519 | 525 | +6 | 513 | 534 | +21 |
+| Delay minutes | 468 | 477 | +9 | 517 | 522 | +5 | 521 | 526 | +5 |
 | Missed CTOTs | 0 | 1 | +1 | 0 | 1 | +1 | 0 | 1 | +1 |
-| Worst zone, average delay (min) | 9.5 | 9.5 | 0 | 11.2 | 12.4 | +1.2 | 7.4 | 7.8 | +0.4 |
-| North pier, average delay (min) | 4.4 | 3.8 | -0.6 | 5.3 | 3.3 | -2.0 | 7.3 | 7.8 | +0.5 |
-| Central pier, average delay (min) | 9.5 | 9.5 | 0 | 4.0 | 8.1 | +4.1 | 7.3 | 7.7 | +0.4 |
-| South pier, average delay (min) | 8.3 | 9.0 | +0.7 | 11.2 | 12.4 | +1.2 | 7.4 | 7.8 | +0.4 |
-| Remote apron, average delay (min) | 4.8 | 5.5 | +0.7 | 9.2 | 6.8 | -2.4 | 7.4 | 7.7 | +0.3 |
-| Worst single flight delay (min) | 51 | 51 | 0 | 47 | 49 | +2 | 52 | 47 | -5 |
+| Worst zone, average delay (min) | 9.5 | 9.5 | 0 | 11.2 | 12.4 | +1.2 | 7.5 | 7.7 | +0.2 |
+| North pier, average delay (min) | 4.4 | 3.8 | -0.6 | 5.0 | 8.5 | +3.5 | 7.4 | 7.5 | +0.1 |
+| Central pier, average delay (min) | 9.5 | 9.5 | 0 | 9.1 | 3.8 | -5.3 | 7.4 | 7.6 | +0.2 |
+| South pier, average delay (min) | 8.3 | 9.0 | +0.7 | 11.2 | 12.4 | +1.2 | 7.5 | 7.6 | +0.1 |
+| Remote apron, average delay (min) | 4.8 | 5.5 | +0.7 | 4.6 | 5.7 | +1.1 | 7.4 | 7.7 | +0.3 |
+| Worst single flight delay (min) | 51 | 51 | 0 | 49 | 49 | 0 | 47 | 52 | +5 |
 | Departures operated | 37 | 36 | -1 | 37 | 36 | -1 | 37 | 36 | -1 |
-| Average TSAT after TOBT (min) | 3.2 | 1.5 | -1.7 | 3.8 | 2.0 | -1.8 | 3.7 | 2.3 | -1.4 |
-| Departures whose TSAT moved | - | 2 of 36 | mean +0.7 min | - | 10 of 36 | mean +0.7 min | - | 16 of 36 | mean +0.9 min |
+| Average TSAT after TOBT (min) | 3.2 | 1.5 | -1.7 | 3.7 | 2.1 | -1.6 | 3.8 | 2.4 | -1.4 |
+| Departures whose TSAT moved | - | 2 of 36 | mean +0.7 min | - | 10 of 36 | mean +0.8 min | - | 18 of 36 | mean +0.9 min |
 
 - Raw: the three methods start from the raw schedule (earliest off-block = STD).
 - Plan: they start from the published plan (earliest off-block = TOBT; swapped tails and types; cancelled departures removed, their aircraft stay on stand).
@@ -175,22 +175,22 @@ Departures with a plan action first, then any other whose TSAT or CTOT outcome d
 
 | Flight | Action | STD | TOBT | CTOT | Greedy FCFS: TSAT raw -> plan | OR: lowest cost: TSAT raw -> plan | OR: balanced: TSAT raw -> plan |
 |---|---|---|---|---|---|---|---|
-| EY159 CAI | SWAP | 06:36 | 06:36 | - | 06:36 -> 06:36 | 06:36 -> 06:39, +3 | 06:38 -> 06:36, -2 |
-| EY544 MUC | RETIME | 07:06 | 07:20 | 07:26 | 07:06 -> 07:20, +14 (CTOT kept -> missed) | 07:07 -> 07:20, +13 (CTOT kept -> missed) | 07:07 -> 07:20, +13 (CTOT kept -> missed) |
-| EY171 KUL | RETIME | 07:18 | 07:30 | - | 07:18 -> 07:30, +12 | 07:18 -> 07:31, +13 | 07:18 -> 07:31, +13 |
-| EY236 COK | RETIME | 08:31 | 09:00 | - | 09:15 -> 09:15 | 09:11 -> 09:11 | 09:15 -> 09:09, -6 |
-| EY147 NBO | RETIME | 08:32 | 08:50 | - | 09:08 -> 09:08 | 09:08 -> 09:12, +4 | 09:15 -> 09:10, -5 |
-| EY690 BOM | CANCEL | 08:48 | - | - | 09:05 -> - | 09:05 -> - | 09:01 -> - |
-| EY149 JNB | NONE | 06:22 | 06:22 | - | 06:22 -> 06:22 | 06:22 -> 06:24, +2 | 06:22 -> 06:22 |
-| EY174 ICN | NONE | 06:23 | 06:23 | - | 06:23 -> 06:23 | 06:26 -> 06:26 | 06:24 -> 06:26, +2 |
-| EY940 VIE | NONE | 06:23 | 06:23 | 06:49 | 06:23 -> 06:23 (CTOT kept -> kept) | 06:24 -> 06:24 (CTOT kept -> kept) | 06:26 -> 06:24, -2 (CTOT kept -> kept) |
-| EY648 MEL | NONE | 06:24 | 06:24 | - | 06:24 -> 06:24 | 06:26 -> 06:24, -2 | 06:26 -> 06:26 |
-| EY196 SYD | NONE | 06:29 | 06:29 | - | 06:33 -> 06:33 | 06:32 -> 06:32 | 06:32 -> 06:30, -2 |
-| EY474 MUC | NONE | 06:30 | 06:30 | 06:48 | 06:30 -> 06:30 (CTOT kept -> kept) | 06:30 -> 06:30 (CTOT kept -> kept) | 06:30 -> 06:36, +6 (CTOT kept -> kept) |
-| EY696 KTM | NONE | 06:34 | 06:34 | - | 06:34 -> 06:34 | 06:37 -> 06:35, -2 | 06:35 -> 06:38, +3 |
-| EY346 DEL | NONE | 07:22 | 07:22 | - | 07:22 -> 07:22 | 07:23 -> 07:22, -1 | 07:23 -> 07:22, -1 |
-| EY673 FCO | NONE | 08:24 | 08:24 | 08:48 | 08:31 -> 08:31 (CTOT kept -> kept) | 08:39 -> 08:39 (CTOT kept -> kept) | 08:35 -> 08:42, +7 (CTOT kept -> kept) |
-| EY205 FCO | NONE | 08:57 | 08:57 | 09:20 | 09:04 -> 09:04 (CTOT kept -> kept) | 09:04 -> 09:02, -2 (CTOT kept -> kept) | 09:03 -> 09:06, +3 (CTOT kept -> kept) |
-| EY684 SIN | NONE | 08:58 | 08:58 | - | 09:00 -> 09:00 | 09:02 -> 09:02 | 09:01 -> 09:04, +3 |
-| EY199 MUC | NONE | 09:36 | 09:36 | 10:01 | 09:36 -> 09:36 (CTOT kept -> kept) | 09:40 -> 09:36, -4 (CTOT kept -> kept) | 09:38 -> 09:36, -2 (CTOT kept -> kept) |
-| EY733 COK | NONE | 10:28 | 10:28 | - | 10:28 -> 10:28 | 10:29 -> 10:29 | 10:28 -> 10:31, +3 |
+| SX159 CAI | SWAP | 06:36 | 06:36 | - | 06:36 -> 06:36 | 06:38 -> 06:39, +1 | 06:36 -> 06:38, +2 |
+| SX544 MUC | RETIME | 07:06 | 07:20 | 07:26 | 07:06 -> 07:20, +14 (CTOT kept -> missed) | 07:07 -> 07:20, +13 (CTOT kept -> missed) | 07:07 -> 07:20, +13 (CTOT kept -> missed) |
+| SX171 KUL | RETIME | 07:18 | 07:30 | - | 07:18 -> 07:30, +12 | 07:18 -> 07:31, +13 | 07:18 -> 07:30, +12 |
+| SX236 COK | RETIME | 08:31 | 09:00 | - | 09:15 -> 09:15 | 09:13 -> 09:13 | 09:13 -> 09:11, -2 |
+| SX147 NBO | RETIME | 08:32 | 08:50 | - | 09:08 -> 09:08 | 09:08 -> 09:12, +4 | 09:07 -> 09:15, +8 |
+| SX690 BOM | CANCEL | 08:48 | - | - | 09:05 -> - | 09:05 -> - | 09:05 -> - |
+| SX149 JNB | NONE | 06:22 | 06:22 | - | 06:22 -> 06:22 | 06:24 -> 06:22, -2 | 06:24 -> 06:22, -2 |
+| SX174 ICN | NONE | 06:23 | 06:23 | - | 06:23 -> 06:23 | 06:24 -> 06:26, +2 | 06:26 -> 06:24, -2 |
+| SX940 VIE | NONE | 06:23 | 06:23 | 06:49 | 06:23 -> 06:23 (CTOT kept -> kept) | 06:26 -> 06:24, -2 (CTOT kept -> kept) | 06:24 -> 06:26, +2 (CTOT kept -> kept) |
+| SX648 MEL | NONE | 06:24 | 06:24 | - | 06:24 -> 06:24 | 06:24 -> 06:26, +2 | 06:24 -> 06:26, +2 |
+| SX196 SYD | NONE | 06:29 | 06:29 | - | 06:33 -> 06:33 | 06:32 -> 06:32 | 06:32 -> 06:38, +6 |
+| SX696 KTM | NONE | 06:34 | 06:34 | - | 06:34 -> 06:34 | 06:35 -> 06:35 | 06:37 -> 06:34, -3 |
+| SX346 DEL | NONE | 07:22 | 07:22 | - | 07:22 -> 07:22 | 07:23 -> 07:22, -1 | 07:23 -> 07:22, -1 |
+| SX664 MNL | NONE | 07:31 | 07:31 | - | 07:31 -> 07:31 | 07:31 -> 07:31 | 07:31 -> 07:34, +3 |
+| SX673 FCO | NONE | 08:24 | 08:24 | 08:48 | 08:31 -> 08:31 (CTOT kept -> kept) | 08:39 -> 08:39 (CTOT kept -> kept) | 08:42 -> 08:39, -3 (CTOT kept -> kept) |
+| SX205 FCO | NONE | 08:57 | 08:57 | 09:20 | 09:04 -> 09:04 (CTOT kept -> kept) | 09:04 -> 09:02, -2 (CTOT kept -> kept) | 09:08 -> 09:02, -6 (CTOT kept -> kept) |
+| SX684 SIN | NONE | 08:58 | 08:58 | - | 09:00 -> 09:00 | 09:02 -> 09:02 | 09:01 -> 09:02, +1 |
+| SX199 MUC | NONE | 09:36 | 09:36 | 10:01 | 09:36 -> 09:36 (CTOT kept -> kept) | 09:36 -> 09:36 (CTOT kept -> kept) | 09:36 -> 09:37, +1 (CTOT kept -> kept) |
+| SX733 COK | NONE | 10:28 | 10:28 | - | 10:28 -> 10:28 | 10:29 -> 10:29 | 10:28 -> 10:31, +3 |

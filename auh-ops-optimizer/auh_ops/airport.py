@@ -72,3 +72,42 @@ AIRCRAFT = {
     "B77W": AircraftType("B77W", "E", 8, 90, 2, 85, 330),
     "A388": AircraftType("A388", "F", 9, 110, 3, 120, 490),
 }
+
+
+# Aircraft types outside the synthetic fleet, as a published plan may name them (ICAO or IATA
+# codes). Each maps to the fleet type of the same stand size and wake class: narrowbodies to
+# the A320 family (stand C, 2 min separation), widebodies to the nearest widebody (stand E),
+# and the code-F types (A380, 747-8) to the A388 (stand F, 3 min separation).
+TYPE_ALIASES = {
+    # narrowbody -> stand C
+    "A318": "A320", "A319": "A320", "A19N": "A320", "A20N": "A320", "A32N": "A320", "A32Q": "A320",
+    "319": "A320", "320": "A320", "32N": "A320", "B737": "A320", "B738": "A320", "B739": "A320",
+    "B37M": "A320", "B38M": "A320", "B39M": "A320", "738": "A320", "7M8": "A320", "E190": "A320",
+    "E195": "A320", "BCS3": "A320",
+    "A21N": "A321", "321": "A321", "32Q": "A321", "B3XM": "A321",
+    # widebody -> stand E
+    "B788": "B789", "788": "B789", "789": "B789", "A332": "B789", "A333": "B789", "A339": "B789",
+    "332": "B789", "333": "B789", "339": "B789", "B763": "B789", "B764": "B789", "B767": "B789",
+    "781": "B78X", "78X": "B78X",
+    "A359": "A35K", "359": "A35K", "351": "A35K", "A350": "A35K",
+    "B772": "B77W", "B773": "B77W", "B77L": "B77W", "B779": "B77W", "B744": "B77W",
+    "77W": "B77W", "772": "B77W", "773": "B77W", "779": "B77W", "744": "B77W",
+    # code F -> stand F, A380 wake separation
+    "A380": "A388", "388": "A388", "B748": "A388", "748": "A388",
+}
+
+# Any other type is treated as a large widebody: stand E, 90 min turnaround, 8 min push,
+# 2 min separation. Conservative for everything short of code F; an A380-class aircraft must
+# be named by one of the codes above. Assumption, not data.
+UNKNOWN_TYPE_FALLBACK = "B77W"
+
+
+def map_type(code: str) -> tuple[str, str]:
+    """A plan's aircraft type -> (fleet type, how): "fleet" (known), "alias" (TYPE_ALIASES)
+    or "fallback" (UNKNOWN_TYPE_FALLBACK). Case, spaces and hyphens are ignored."""
+    key = code.upper().replace(" ", "").replace("-", "")
+    if key in AIRCRAFT:
+        return key, "fleet"
+    if key in TYPE_ALIASES:
+        return TYPE_ALIASES[key], "alias"
+    return UNKNOWN_TYPE_FALLBACK, "fallback"
