@@ -84,3 +84,27 @@ FROM_PLAN_TURN_BUFFER_MIN = 15
 FROM_PLAN_INBOUND_HOLD_MIN = 30
 # - the plan may span at most this many hours (from the first inbound to the last TOBT).
 FROM_PLAN_MAX_SPAN_H = 36
+
+
+# --airport aip: the real AUH stands from the UAE AIP (auh_ops/aip/). The layout is data; these
+# are assumptions, not data (the AIP gives no tug fleet, taxi times or tug speeds):
+# - tugs based in each zone (aprons A1-A8 by first stand digit; Terminal A piers TAW/TAS/TAE/TAN,
+#   Terminal A remote TAR);
+AIP_TUGS = {"A1": 2, "A2": 2, "A3": 2, "A4": 2, "A5": 2, "A7": 2, "A8": 2,
+            "TAW": 3, "TAS": 4, "TAE": 4, "TAN": 3, "TAR": 3}
+# - taxi minutes, the same for every zone (no runway geometry is modelled);
+AIP_TAXI_OUT_MIN = 12
+AIP_TAXI_IN_MIN = 9
+# - tug transit between zones: centroid distance at this speed, never less than the minimum.
+AIP_TUG_SPEED_M_PER_MIN = 250   # 15 km/h
+AIP_TUG_TRANSIT_MIN = 2
+# - home-carrier stand preference (--from-plan on --airport aip): flights whose number starts
+#   with one of these prefixes are planned on Terminal A first. SX is the synthetic stand-in
+#   for the hub carrier used throughout this repository.
+HOME_CARRIER_PREFIXES = ("SX", "EY")
+# Solver neighbourhood on the AIP airport (a search limit, not a rule; every hard constraint and
+# validate() still apply in full): the CP model considers, per inbound, its planned stand and
+# the nearest stands that take its type, up to this many; and per zone, tugs from the zone
+# itself and its nearest zones, up to this many pools. The greedy baseline is not limited.
+AIP_STAND_CANDIDATES = 12
+AIP_TUG_POOLS = 4

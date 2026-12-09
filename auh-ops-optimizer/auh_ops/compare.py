@@ -5,7 +5,6 @@ show, so the two can never disagree."""
 
 from __future__ import annotations
 
-from .airport import ZONE_NAMES, ZONES
 from .dashboard import METHOD_KEYS
 from .data import Scenario, hhmm
 from .solution import Solution
@@ -44,8 +43,8 @@ def compare(raw_scn: Scenario, raw: list[tuple[Solution, dict]],
         ("Delay minutes", lambda s, m: m["delay_min"], "{:,d}", "{:,d}"),
         ("Missed CTOTs", lambda s, m: m["ctot_miss"], "{:d}", "{:d}"),
         ("Worst zone, average delay (min)", lambda s, m: m["worst_zone_avg_delay"], "{:.1f}", "{:.1f}"),
-        *[(f"{ZONE_NAMES[z]}, average delay (min)", (lambda z: lambda s, m: m["zones"][z]["avg_delay"])(z),
-           "{:.1f}", "{:.1f}") for z in ZONES],
+        *[(f"{raw_scn.airport.zone_names[z]}, average delay (min)", (lambda z: lambda s, m: m["zones"][z]["avg_delay"])(z),
+           "{:.1f}", "{:.1f}") for z in raw_scn.airport.zones],
         ("Worst single flight delay (min)", lambda s, m: m["max_flight_delay"], "{:d}", "{:d}"),
         ("Departures operated", lambda s, m: m.get("departures_operated", 0), "{:d}", "{:d}"),
         ("Average TSAT after TOBT (min)",

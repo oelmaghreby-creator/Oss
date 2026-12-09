@@ -1,6 +1,6 @@
 # AUH operations optimizer (prototype)
 
-One operations-research model that plans **pushback, ground resources and dispatch recovery together**, so that no part of the airport is optimised at the expense of another. It runs on **synthetic** Abu Dhabi (AUH) hub data with Etihad-style fleet and banks. Flight numbers (made-up `SX` numbers), stands and times are generated: none of it is a real schedule or the real airport layout.
+One operations-research model that plans **pushback, ground resources and dispatch recovery together**, so that no part of the airport is optimised at the expense of another. It runs on **synthetic** Abu Dhabi (AUH) hub data with Etihad-style fleet and banks. Flight numbers (made-up `SX` numbers), stands and times are generated: none of it is a real schedule, and by default none of it is the real airport layout. The one exception is opt-in: `--airport aip` uses the real stand layout from the public UAE AIP (see [Real AUH stands](#real-auh-stands---airport-aip)).
 
 Every delay minute costs **$75**. All other cost assumptions are in [`auh_ops/config.py`](auh_ops/config.py).
 
@@ -77,10 +77,11 @@ python -m auh_ops --scenario disruption --deterministic --time-limit 30   # iden
 python -m auh_ops --scenario disruption --workers 4 --html out/dashboard.html   # plus a shareable HTML dashboard
 python -m auh_ops --scenario disruption --plan examples/published_plan.json --html out/dashboard.html   # start from a published day plan
 python -m auh_ops --from-plan examples/from_plan_example.json --workers 4 --html out/dashboard.html   # build the day from a plan
+python -m auh_ops --from-plan examples/from_plan_example.json --airport aip   # the same day on the real AUH stands
 python -m pytest -q
 ```
 
-Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--seed` (different synthetic day), `--time-limit` (seconds per solver stage), `--workers`, `--html PATH` (dashboard), `--plan JSON` (published day plan mapped onto a built-in scenario, below), `--from-plan JSON` (a scenario built from the plan itself, below).
+Output goes to `out/`: a Markdown report and a CSV plan per method. Options: `--seed` (different synthetic day), `--time-limit` (seconds per solver stage), `--workers`, `--html PATH` (dashboard), `--plan JSON` (published day plan mapped onto a built-in scenario, below), `--from-plan JSON` (a scenario built from the plan itself, below), `--airport synthetic|aip` (real AUH stands, with `--from-plan`).
 
 ## Starting from a published day plan
 
@@ -141,7 +142,7 @@ How the scenario is built:
 - **Departures** come from the plan's lines with `dep` = `AUH`: flight, destination (`arr`), STD, TOBT, tail and aircraft type. The TOBT is the earliest off-block: the TSAT is never earlier, and delay is still measured against the STD, as with `--plan`.
 - **Cancellations** (`CANCEL`) are removed. They are listed in the dashboard as "cancelled by network plan" and never get a TSAT.
 - **Lines for other stations** (`dep` not AUH) are ignored and counted in the report.
-- **Hub resources** come from the synthetic airport in `airport.py`: 32 stands in 4 zones, 10 tugs, one arrival and one departure runway. No closures, tug outages or parked aircraft.
+- **Hub resources** come from the synthetic airport in `airport.py`: 32 stands in 4 zones, 10 tugs, one arrival and one departure runway. No closures, tug outages or parked aircraft. With `--airport aip`, the stands are the real AUH layout instead (below).
 - **Arrivals.** A plan lists departures only, so each departure's aircraft lands on a **synthetic inbound**. It is called `<flight>-IN`, its origin is `SYN`, and it has the same tail and type. It is due on-block its type's minimum turnaround plus `FROM_PLAN_TURN_BUFFER_MIN` (15 min) before the TOBT, with `FROM_PLAN_INBOUND_HOLD_MIN` (30 min) of holding fuel. Both values are labelled assumptions in `config.py`. Where inbounds would reach the arrival runway inside each other's wake separation, the earlier ones are brought forward until they fit. The synthetic arrivals therefore never need holding fuel on their own and cannot force a diversion that would cancel a planned departure. The planned stand is chosen first-fit: the smallest free stand that fits. The solver still lands it, picks its stand and turns it round, so `validate()` checks runway separation, stand conflicts, turnaround times and tug capacity exactly as for the built-in scenarios. This was chosen over a departures-only day with every aircraft already parked because a day plan can have more departures than the 32 stands, and a parked start would leave stands and turnarounds unchecked. The inbounds can still add small costs that are not in the plan, such as a stand change. The report lists them.
 - **CTOTs.** The plan format carries none, so in this mode no departure has a CTOT and missed CTOTs are always 0.
 - **Times.** Minute 0 is 06:00 local (02:00 UTC) on the latest day that still leaves room for the first synthetic inbound, so every time in the report and the dashboard is AUH local time. A plan may span at most `FROM_PLAN_MAX_SPAN_H` (36 h).
@@ -180,21 +181,66 @@ Results from one run with the default settings (32 departures, 32 synthetic inbo
 | Diversions | 0 | 0 | 0 |
 | Delay minutes | 82 | 74 | 76 |
 | Missed CTOTs (none in the plan) | 0 | 0 | 0 |
-| Worst zone, average delay | 1.9 min (South) | 1.7 min (North) | **1.6 min (North)** |
+| Worst zone, average delay | 1.9 min (South) | 2.6 min (Central) | **1.6 min (North)** |
 | Runway queue with engines on / tug loans | 19 min / 2 | 0 / 0 | 0 / 0 |
 
 - About 70% of the OR plans' delay is on the plan's three retimed flights, whose TOBTs are 18, 25 and 12 minutes past their STDs. No method can recover that delay, because the TSAT may not be earlier than the TOBT.
 - Greedy queues departures at the runway with engines running and borrows tugs. The solver holds them at the gate instead, saving $630 (10%).
-- This day is light, so there is little to balance. Balanced mode trims the worst zone from 1.7 to 1.6 minutes for $150 more. Both OR plans were proven optimal.
+- Balanced mode lowers the worst zone from 2.6 to 1.6 minutes for $150 more. Both OR plans were proven optimal. Several plans can share the lowest cost, so the lowest-cost plan's zone figures can differ between runs while its cost stays the same.
 - No synthetic inbound needs holding fuel, because they are spaced on the arrival runway (above). The one stand change in the OR plans comes from the synthetic first-fit stand plan, not from the plan file.
+
+## Real AUH stands (`--airport aip`)
+
+```bash
+python -m auh_ops --from-plan PLAN.json --airport aip [--workers N] [--html out/dashboard.html]
+```
+
+By default the model runs on the synthetic airport above. `--airport aip` swaps in the **173 real AUH stands from the public UAE AIP** (GCAA, OMAA AD 2-22A/B edition 2026-11 and AD 2-22C edition 2026-08). The data is in [`auh_ops/aip/`](auh_ops/aip/README.md). This is a narrow exception to the synthetic-data rule: it covers the airport layout only. Flights in this repository stay synthetic.
+
+`--airport aip` only works with `--from-plan`, because the built-in scenarios and `--plan` are laid out on the synthetic stands. Output goes to `report_from_plan_aip.md` and `plan_from_plan_aip_*.csv`.
+
+From the AIP, as **hard constraints** in the CP model, checked by `validate()` and respected by greedy:
+
+- **Stand capability.** Each stand's ICAO code letter (C/D/E/F) must take the aircraft's code, so an A388 never gets a code E stand. Where the AIP gives a maximum length (609/610/608: 74 m, 615/648: 71 m, 618L: 43 m), it must take the aircraft's length (lengths in `airport.py`).
+- **MARS.** For 602, 605, 618, 619, 631–635, 641–644 and 646 (the stands with C/L/R positions), the C stand and its L/R stands are never occupied at once. L and R together are fine.
+- **135.** Never occupied at the same time as 134 or 136. 134 and 136 together are fine.
+
+The AIP's type lists and free-text notes are not modelled. These include adjacency downgrades around A380 stands, tow-in stands and "restricted" types.
+
+Synthetic **assumptions**, labelled in `config.py`:
+
+- **Zones.** The apron is the stand number's first digit (A1–A5, A7, A8). Terminal A (6xx) is split into its piers by stand number, a split the AIP coordinates confirm: west 601–609, south 610–625, east 626–640, north 641–649, and remote 670–692.
+- **Tugs** per zone, 31 in all.
+- **Taxi times**, the same for every zone: 12 minutes out, 9 in.
+- **Tug transit** between zones: centroid distance at 15 km/h.
+- **Runways** and turnaround times as in the synthetic model.
+- **Home-carrier preference.** Flights whose number starts with `SX` (the synthetic stand-in for the hub carrier) or `EY` are planned on Terminal A stands first. Others are planned on the first stand that fits.
+- **Solver neighbourhood.** With 173 stands, the CP model considers, for each inbound, its planned stand and its 12 nearest stands that take the type. Each zone can borrow tugs from its own pool and the 3 nearest. This narrows the search only: every rule above is still enforced, and greedy is not limited.
+
+Results for the same synthetic example plan (`examples/from_plan_example.json`) on both airports, from one run with the default settings each (full AIP report: [`examples/report_from_plan_aip.md`](examples/report_from_plan_aip.md)):
+
+| | Greedy FCFS | OR: lowest cost | OR: balanced |
+|---|---:|---:|---:|
+| **Total cost**, synthetic airport | $6,580 | $5,950 | $6,100 |
+| **Total cost**, AIP airport | $8,225 | $7,125 | $7,200 |
+| Diversions (both airports) | 0 | 0 | 0 |
+| Missed CTOTs (both airports, none in the plan) | 0 | 0 | 0 |
+| Worst zone, average delay, synthetic | 1.9 min (South pier) | 2.6 min (Central pier) | **1.6 min (North pier)** |
+| Worst zone, average delay, AIP | 1.8 min (Terminal A south) | 1.9 min (Terminal A south) | **1.6 min (Terminal A south)** |
+
+- The AIP run costs more mainly because of the assumed flat 12-minute taxi-out. On the synthetic airport the North pier is 9 minutes from the runway, and delay is measured at take-off. It does not mean the real layout is worse.
+- Every SX flight is planned on Terminal A. The 32 turnarounds fit there with no stand changes. All three methods keep every stand rule, and both OR plans were proven optimal.
+- Greedy again queues at the runway (38 minutes) and borrows tugs. The solver holds at the gate.
 
 ### Running a real export
 
 Real plan files never go into this repository. The owner runs a real export locally from `~/.etihad-or-scoring/reports/`, with output outside the repo:
 
 ```bash
-python -m auh_ops --from-plan ~/.etihad-or-scoring/reports/PLAN.json --out ~/.etihad-or-scoring/reports/auh-ops --html ~/.etihad-or-scoring/reports/auh-ops/dashboard.html
+python -m auh_ops --from-plan ~/.etihad-or-scoring/reports/PLAN.json --airport aip --out ~/.etihad-or-scoring/reports/auh-ops --html ~/.etihad-or-scoring/reports/auh-ops/dashboard.html
 ```
+
+Leave out `--airport aip` to run the same day on the synthetic layout.
 
 The report and dashboard then say that the departures come from the plan file and that only the inbounds and the airport are synthetic.
 
@@ -215,7 +261,8 @@ Example output: [`examples/dashboard_disruption.html`](examples/dashboard_disrup
 | File | Contents |
 |---|---|
 | `auh_ops/config.py` | Cost assumptions ($75/min delay; diversion, CTOT, stand-change and tug-loan costs; fairness settings) |
-| `auh_ops/airport.py` | Synthetic AUH layout: 4 zones, 32 stands, tug pools, taxi times, runways, fleet types |
+| `auh_ops/airport.py` | Airports (synthetic default: 4 zones, 32 stands; `aip`: 173 real stands with MARS and 135 rules), tug pools, taxi times, runways, fleet types |
+| `auh_ops/aip/` | UAE AIP stand coordinates and capability (public, source and editions in its README) |
 | `auh_ops/data.py` | Synthetic morning bank, the disruption scenario, and the published-plan loader |
 | `auh_ops/model.py` | The CP-SAT model and the cost / balanced solve modes |
 | `auh_ops/greedy.py` | FCFS baseline |

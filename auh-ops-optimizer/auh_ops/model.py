@@ -20,13 +20,15 @@ from types import SimpleNamespace
 from ortools.sat.python import cp_model
 
 from . import config
-from .airport import AIRCRAFT, STANDS, TAXI_IN, TAXI_OUT, TUGS, ZONES, ARR_RUNWAY, DEP_RUNWAY, transit
+from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY
 from .data import Scenario
 from .solution import ArrResult, DepResult, Solution, planned_per_zone
 
 
 def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
     m = cp_model.CpModel()
+    A = scn.airport
+    STANDS, ZONES, TUGS, TAXI_IN, TAXI_OUT, transit = A.stands, A.zones, A.tugs, A.taxi_in, A.taxi_out, A.transit
     H = scn.horizon_ext
     deps, arrs = scn.departures, scn.arrivals
     buf = config.STAND_BUFFER_MIN
@@ -64,11 +66,15 @@ def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
         m.Add(onb == land).OnlyEnforceIf(div)
         rwy_ivs[ARR_RUNWAY].append(m.NewOptionalFixedSizeIntervalVar(land, t.sep, div.Not(), f"arwy_{aid}"))
 
-        x = V.x[aid] = {s: m.NewBoolVar(f"x_{aid}_{s}") for s in STANDS if STANDS[s].fits(t.size)}
+        # Only stands whose size code and length limit take the type (stand capability).
+        x = V.x[aid] = {s: m.NewBoolVar(f"x_{aid}_{s}") for s in A.stand_candidates(a.planned_stand, a.ac)}
         m.AddExactlyOne(list(x.values()) + [div])
         y = V.y[aid] = {}
         for z in ZONES:
             in_z = [v for s, v in x.items() if STANDS[s].zone == z]
+            if not in_z:
+                y[z] = 0          # no candidate stand in this zone
+                continue
             y[z] = m.NewBoolVar(f"y_{aid}_{z}")
             m.Add(y[z] == sum(in_z))
         m.Add(onb >= land + sum(TAXI_IN[z] * y[z] for z in ZONES))
@@ -148,10 +154,10 @@ def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
 
         # Tug: for each zone the aircraft could be in, pick exactly one pool.
         V.u[did] = {}
-        zones = ZONES if d.inbound else [STANDS[d.initial_stand].zone]
+        zones = [z for z in ZONES if not isinstance(zone_lit[z], int) or zone_lit[z]]
         for z in zones:
             lits = []
-            for p in ZONES:
+            for p in A.tug_pools(z):
                 tr = transit(p, z)
                 u = m.NewBoolVar(f"u_{did}_{z}_{p}")
                 V.u[did][(z, p)] = u
@@ -172,6 +178,9 @@ def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
     for s, ivs in stand_ivs.items():
         if len(ivs) > 1:
             m.AddNoOverlap(ivs)
+    for s1, s2, _ in A.conflict_pairs:   # MARS C vs L/R, 135 vs 134/136: never at the same time
+        if stand_ivs[s1] and stand_ivs[s2]:
+            m.AddNoOverlap(stand_ivs[s1] + stand_ivs[s2])
     for rwy, c0, c1 in scn.runway_closures:
         rwy_ivs[rwy].append(m.NewFixedSizeIntervalVar(c0, c1 - c0, f"closed_{rwy}_{c0}"))
     for ivs in rwy_ivs.values():

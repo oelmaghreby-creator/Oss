@@ -1,0 +1,706 @@
+{
+  "meta": {
+    "source": "UAE AIP (GCAA), OMAA AD 2-22A/B/C (AD 2-22A and 2-22B edition 2026-11, AD 2-22C edition 2026-08)",
+    "codes": "ICAO aerodrome reference code letter: C wingspan < 36 m, D < 52 m, E < 65 m, F < 80 m",
+    "coordinates": "data/stand-coordinates.json has the same source: [id, lat, lon] in degrees, minutes and seconds",
+    "note": "Capability is read from the AIP allocation tables, not the airport live allocation (ADR-056)"
+  },
+  "stands": {
+    "101": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "102": {
+      "code": "C",
+      "types": "A321",
+      "note": "No MD90 (length)"
+    },
+    "103": {
+      "code": "C",
+      "types": "A321"
+    },
+    "111": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "112": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "113": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "121": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "131": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "133": {
+      "code": "E",
+      "types": "B744, B773"
+    },
+    "122": {
+      "code": "E",
+      "types": "A330",
+      "note": "Tow in and out"
+    },
+    "123": {
+      "code": "E",
+      "types": "A330",
+      "note": "Tow in and out"
+    },
+    "132": {
+      "code": "E",
+      "types": "B744, B773",
+      "note": "Restricted: B777, B767"
+    },
+    "134": {
+      "code": "C"
+    },
+    "136": {
+      "code": "C"
+    },
+    "135": {
+      "code": "E",
+      "types": "A332, A333",
+      "note": "Alternative stand: when 135 is used, 134 and 136 cannot be"
+    },
+    "201": {
+      "code": "E",
+      "types": "B744",
+      "note": "Restricted: B772, B773, B78X. No B744 next to a B744; B744 on 205 means none on 204"
+    },
+    "202": {
+      "code": "E",
+      "types": "B744",
+      "note": "Restricted: B772, B773, B78X. No B744 next to a B744; B744 on 205 means none on 204"
+    },
+    "203": {
+      "code": "E",
+      "types": "B744",
+      "note": "Restricted: B772, B773, B78X. No B744 next to a B744; B744 on 205 means none on 204"
+    },
+    "204": {
+      "code": "E",
+      "types": "B744",
+      "note": "Restricted: B772, B773, B78X. No B744 next to a B744; B744 on 205 means none on 204"
+    },
+    "205": {
+      "code": "E",
+      "types": "B744",
+      "note": "Restricted: B772, B773, B78X. No B744 next to a B744; B744 on 205 means none on 204"
+    },
+    "206": {
+      "code": "E",
+      "types": "B773",
+      "note": "Restricted: B78X"
+    },
+    "207": {
+      "code": "E",
+      "types": "B773",
+      "note": "Restricted: B78X"
+    },
+    "208": {
+      "code": "E",
+      "types": "B773",
+      "note": "Restricted: B78X"
+    },
+    "209": {
+      "code": "E",
+      "types": "B773",
+      "note": "Restricted: B78X"
+    },
+    "221": {
+      "code": "E",
+      "types": "B773",
+      "note": "Code F when the stands next to it are downgraded"
+    },
+    "222": {
+      "code": "F",
+      "types": "A380"
+    },
+    "301": {
+      "code": "E",
+      "types": "B777, A346"
+    },
+    "304": {
+      "code": "E",
+      "types": "B777, A346"
+    },
+    "305": {
+      "code": "E",
+      "types": "B777, A346"
+    },
+    "306": {
+      "code": "E",
+      "types": "B777, A346"
+    },
+    "307": {
+      "code": "E",
+      "types": "B777, A346"
+    },
+    "302": {
+      "code": "F",
+      "types": "A380"
+    },
+    "303": {
+      "code": "F",
+      "types": "A380"
+    },
+    "308": {
+      "code": "F",
+      "types": "A380"
+    },
+    "309": {
+      "code": "F",
+      "types": "A380"
+    },
+    "401": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "402": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "403": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "404": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "405": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "406": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "407": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "408": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "409": {
+      "code": "C",
+      "types": "A320",
+      "note": "Restricted: A321 and all B737"
+    },
+    "410": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "411": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "412": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "413": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "414": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "415": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "416": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "417": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "418": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "419": {
+      "code": "C",
+      "types": "B737, A320, A321",
+      "note": "Restricted: B737 MAX 10. A321s not on next-door stands"
+    },
+    "508": {
+      "code": "F",
+      "note": "A388 or AN124 only with the stands next to it downgraded to Code C"
+    },
+    "509": {
+      "code": "F",
+      "note": "A388 or AN124 only with the stands next to it downgraded to Code C"
+    },
+    "510": {
+      "code": "F",
+      "note": "A388 or AN124 only with the stands next to it downgraded to Code C"
+    },
+    "511": {
+      "code": "F",
+      "note": "A388 or AN124 only with the stands next to it downgraded to Code C"
+    },
+    "516": {
+      "code": "F",
+      "note": "A388 or AN124 only with the stands next to it downgraded to Code C"
+    },
+    "512": {
+      "code": "E",
+      "types": "B747-8"
+    },
+    "513": {
+      "code": "E",
+      "types": "B747-8"
+    },
+    "514": {
+      "code": "E",
+      "types": "B747-8"
+    },
+    "515": {
+      "code": "E",
+      "types": "B747-8"
+    },
+    "704": {
+      "code": "F"
+    },
+    "705": {
+      "code": "F"
+    },
+    "706": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "707": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "708": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "709": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "710": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "711": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "712": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "713": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "714": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "715": {
+      "code": "F",
+      "note": "An A388 here downgrades the stands next to it to Code D"
+    },
+    "801": {
+      "code": "C",
+      "types": "B737-800"
+    },
+    "802": {
+      "code": "C",
+      "types": "B737-800"
+    },
+    "803": {
+      "code": "C",
+      "types": "B737-800"
+    },
+    "804": {
+      "code": "C",
+      "types": "B737-800"
+    },
+    "805": {
+      "code": "C",
+      "types": "B737-800"
+    },
+    "609": {
+      "code": "F",
+      "maxLengthM": 74,
+      "note": "Max length 74 m (B777-300)"
+    },
+    "610": {
+      "code": "F",
+      "maxLengthM": 74,
+      "note": "Max length 74 m (B777-300)"
+    },
+    "632C": {
+      "code": "F",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "634C": {
+      "code": "F",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "635C": {
+      "code": "F",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "641C": {
+      "code": "F",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "642C": {
+      "code": "F",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "643C": {
+      "code": "F",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "632L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "632R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "634L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "634R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "635L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "635R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "641L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "641R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "642L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "642R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "643L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "643R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "608": {
+      "code": "E",
+      "maxLengthM": 74,
+      "note": "Max length 74 m (B777-300)"
+    },
+    "603": {
+      "code": "E"
+    },
+    "604": {
+      "code": "E"
+    },
+    "606": {
+      "code": "E"
+    },
+    "607": {
+      "code": "E"
+    },
+    "611": {
+      "code": "E"
+    },
+    "612": {
+      "code": "E"
+    },
+    "613": {
+      "code": "E"
+    },
+    "614": {
+      "code": "E"
+    },
+    "615": {
+      "code": "E",
+      "maxLengthM": 71,
+      "note": "Max length 71 m (B747-400ER)"
+    },
+    "620": {
+      "code": "E"
+    },
+    "621": {
+      "code": "E"
+    },
+    "622": {
+      "code": "E"
+    },
+    "623": {
+      "code": "E"
+    },
+    "624": {
+      "code": "E"
+    },
+    "625": {
+      "code": "E"
+    },
+    "626": {
+      "code": "E"
+    },
+    "627": {
+      "code": "E"
+    },
+    "628": {
+      "code": "E"
+    },
+    "629": {
+      "code": "E"
+    },
+    "630": {
+      "code": "E"
+    },
+    "636": {
+      "code": "E"
+    },
+    "637": {
+      "code": "E"
+    },
+    "638": {
+      "code": "E"
+    },
+    "639": {
+      "code": "E"
+    },
+    "640": {
+      "code": "E"
+    },
+    "645": {
+      "code": "E"
+    },
+    "647": {
+      "code": "E"
+    },
+    "648": {
+      "code": "E",
+      "maxLengthM": 71,
+      "note": "Max length 71 m (B747-400ER)"
+    },
+    "602C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "605C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "618C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "619C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "631C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "633C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "644C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "646C": {
+      "code": "E",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "602L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "602R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "605L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "605R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "618L": {
+      "code": "C",
+      "maxLengthM": 43,
+      "note": "MARS: the C stand or the L and R pair, never both. Max length 43 m (B737-900)"
+    },
+    "618R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "619L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "619R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "631L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "631R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "633L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "633R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "644L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "644R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "646L": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "646R": {
+      "code": "C",
+      "note": "MARS: the C stand or the L and R pair, never both"
+    },
+    "616L": {
+      "code": "C"
+    },
+    "616R": {
+      "code": "C"
+    },
+    "617L": {
+      "code": "C"
+    },
+    "617R": {
+      "code": "C"
+    },
+    "601": {
+      "code": "C"
+    },
+    "649": {
+      "code": "C"
+    },
+    "689": {
+      "code": "F",
+      "note": "Remote"
+    },
+    "670": {
+      "code": "E",
+      "note": "Remote"
+    },
+    "671": {
+      "code": "E",
+      "note": "Remote"
+    },
+    "686": {
+      "code": "E",
+      "note": "Remote"
+    },
+    "687": {
+      "code": "E",
+      "note": "Remote"
+    },
+    "688": {
+      "code": "E",
+      "note": "Remote"
+    },
+    "672": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "673": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "674": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "675": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "685": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "690": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "691": {
+      "code": "C",
+      "note": "Remote"
+    },
+    "692": {
+      "code": "C",
+      "note": "Remote"
+    }
+  }
+}

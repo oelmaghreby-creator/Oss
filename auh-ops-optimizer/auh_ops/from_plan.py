@@ -29,7 +29,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import config
-from .airport import AIRCRAFT, SIZE_RANK, STANDS, TAXI_IN, map_type
+from .airport import AIRCRAFT, SIZE_RANK, SYNTHETIC, Airport, map_type
 from .data import (DAY_START_UTC, PLAN_ACTIONS, Arrival, Departure, PlanError, Scenario,
                    parse_utc, plan_rejected, read_plan_doc)
 
@@ -45,29 +45,37 @@ def _origin(earliest: datetime) -> datetime:
     return day if day <= earliest else day - timedelta(days=1)
 
 
-def _plan_stands(visits: list[tuple[int, int, str, str]]) -> dict[str, str]:
-    """Planned stand per departure id: first-fit in on-block order, smallest stand size that
-    fits, then the stand free longest. ``visits`` is (on-block, stand release, type, dep id).
-    When no fitting stand is free, the one freed soonest is planned and the solver resolves it."""
-    release = {s: -10**9 for s in STANDS}
+def _plan_stands(airport: Airport, visits: list[tuple[int, int, str, str, bool]]) -> dict[str, str]:
+    """Planned stand per departure id: first-fit in on-block order. ``visits`` is
+    (on-block, stand release, type, dep id, home carrier?). Among the stands that take the type
+    and are free (their conflicting stands too): a home-carrier flight tries the airport's
+    preferred zones first; then the smallest size code, then the stand free longest. When no
+    stand is free, the one freed soonest is planned and the solver resolves it."""
+    S = airport.stands
+    order = {s: k for k, s in enumerate(S)}
+    conflicts = {s: airport.conflicts(s) for s in S}
+    release = {s: -10**9 for s in S}
     out: dict[str, str] = {}
-    for onb, rel, ac, did in sorted(visits):
-        size = AIRCRAFT[ac].size
-        fits = [s for s in STANDS if STANDS[s].fits(size)]
-        free = [s for s in fits if release[s] <= onb]
+    for onb, rel, ac, did, home in sorted(visits):
+        fits = [s for s in S if airport.takes(s, ac)]
+        free = [s for s in fits if release[s] <= onb and all(release[c] <= onb for c in conflicts[s])]
         pool = free or fits
-        best = min(SIZE_RANK[STANDS[s].size] for s in pool) if free else None
+        if free and home and airport.preferred_zones:
+            pool = [s for s in pool if S[s].zone in airport.preferred_zones] or pool
         if free:
-            pool = [s for s in pool if SIZE_RANK[STANDS[s].size] == best]
-        stand = min(pool, key=lambda s: (release[s], list(STANDS).index(s)))
+            best = min(SIZE_RANK[S[s].size] for s in pool)
+            pool = [s for s in pool if SIZE_RANK[S[s].size] == best]
+        stand = min(pool, key=lambda s: (release[s], order[s]))
         out[did] = stand
         release[stand] = max(release[stand], rel)
     return out
 
 
-def build_from_plan(plan: str | Path | dict) -> Scenario:
-    """A scenario whose departures are the plan's AUH departures. Raises PlanError listing
-    every problem, or when the file has no AUH departure left to plan."""
+def build_from_plan(plan: str | Path | dict, airport: Airport = SYNTHETIC) -> Scenario:
+    """A scenario whose departures are the plan's AUH departures, on ``airport`` (the synthetic
+    layout by default, or the AIP one). Raises PlanError listing every problem, or when the file
+    has no AUH departure left to plan."""
+    TAXI_IN = airport.taxi_in
     doc, errs, lines = read_plan_doc(plan)
     rows: list[dict] = []
     other = 0
@@ -162,13 +170,14 @@ def build_from_plan(plan: str | Path | dict) -> Scenario:
     live.sort(key=lambda r: (r["tobt"], r["line"]["flight"]))
     for k, r in enumerate(live):
         r["id"] = f"D{k + 1:02d}"
-    stands = _plan_stands([(rel(r["sta"]), rel(r["tobt"]) + AIRCRAFT[r["ac"]].push + config.STAND_BUFFER_MIN,
-                            r["ac"], r["id"]) for r in live])
+    stands = _plan_stands(airport, [
+        (rel(r["sta"]), rel(r["tobt"]) + AIRCRAFT[r["ac"]].push + config.STAND_BUFFER_MIN, r["ac"], r["id"],
+         r["line"]["flight"].upper().startswith(config.HOME_CARRIER_PREFIXES)) for r in live])
     # ETAs on the arrival runway: where two inbounds would need it within their wake separation,
     # the earlier one is brought forward (latest first), so the synthetic arrivals alone never
     # need holding fuel and cannot force a diversion that would cancel a planned departure.
     for r in live:
-        r["zone"] = STANDS[stands[r["id"]]].zone
+        r["zone"] = airport.stands[stands[r["id"]]].zone
         r["eta"] = rel(r["sta"]) - TAXI_IN[r["zone"]]
     nxt = None
     for r in sorted(live, key=lambda r: (r["eta"], r["id"]), reverse=True):
@@ -226,7 +235,11 @@ def build_from_plan(plan: str | Path | dict) -> Scenario:
         f"Arrivals are synthetic: each aircraft lands on a made-up inbound (flight -IN, origin SYN) due on-block "
         f"its minimum turnaround + {config.FROM_PLAN_TURN_BUFFER_MIN} min before its TOBT, with "
         f"{config.FROM_PLAN_INBOUND_HOLD_MIN} min holding fuel (assumptions in config.py).",
-        "Stands, tugs, runways and the airport layout are the synthetic AUH model. The plan carries no CTOTs.",
+        ("Stands, tugs, runways and the airport layout are the synthetic AUH model." if airport is SYNTHETIC else
+         f"Stands are the real AUH layout ({len(airport.stands)} stands, {airport.source}); zones, tugs, taxi times "
+         f"and runways are synthetic assumptions (config.py). Home-carrier flights "
+         f"({'/'.join(config.HOME_CARRIER_PREFIXES)}) are planned on Terminal A first.")
+        + " The plan carries no CTOTs.",
     ]
     for raw, ac, how in mapped:
         rule = "alias table" if how == "alias" else "fallback for unknown types"
@@ -236,11 +249,15 @@ def build_from_plan(plan: str | Path | dict) -> Scenario:
     last_tobt = max(d.tobt for d in deps.values())
     horizon = -(-(last_tobt + 30) // 30) * 30
     return Scenario(
-        "from_plan", arrs, deps, parked=[], events=events, horizon=horizon, horizon_ext=horizon + 240,
+        "from_plan" if airport is SYNTHETIC else f"from_plan_{airport.name}", arrs, deps, parked=[], events=events, horizon=horizon, horizon_ext=horizon + 240,
         plan={"source": doc["source"], "generated_at": doc["generated_at"], "counts": counts,
               "ignored_other_stations": other, "types_mapped": [{"type": raw, "as": ac, "rule": how}
                                                                 for raw, ac, how in mapped]},
-        plan_actions=actions, origin_utc=origin,
+        plan_actions=actions, origin_utc=origin, airport=airport,
         data_note=("Departures (flight, route, STD, TOBT, tail, type) come from the published plan file. "
-                   "Inbound flights, stands, tugs, runways and the airport layout are synthetic."),
+                   + ("Inbound flights, stands, tugs, runways and the airport layout are synthetic."
+                      if airport is SYNTHETIC else
+                      "Stand ids, size codes, length limits and MARS/alternative-stand rules are the real AUH "
+                      f"layout from the public {airport.source}. Inbound flights, zones, tugs, taxi times and "
+                      "runways are synthetic assumptions.")),
     )

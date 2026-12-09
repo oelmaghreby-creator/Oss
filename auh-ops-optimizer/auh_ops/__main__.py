@@ -1,5 +1,5 @@
 """Run: python -m auh_ops --scenario disruption [--plan examples/published_plan.json] [--html out/dashboard.html]
-   or: python -m auh_ops --from-plan PLAN.json [--workers N] [--html out/dashboard.html]"""
+   or: python -m auh_ops --from-plan PLAN.json [--airport synthetic|aip] [--workers N] [--html out/dashboard.html]"""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .compare import compare, render_comparison
 from .dashboard import build_data, build_view, write_dashboard
+from .airport import AIRPORTS, get_airport
 from .from_plan import build_from_plan
 from .data import SCENARIOS, PlanError, Scenario, load_plan
 from .greedy import solve_greedy
@@ -47,7 +48,7 @@ def _write_plans(scn: Scenario, results: list, out: Path) -> None:
 
 def _run_from_plan(args) -> int:
     try:
-        scn = build_from_plan(args.from_plan)   # check the file before spending minutes solving
+        scn = build_from_plan(args.from_plan, get_airport(args.airport))   # check the file before solving
     except PlanError as e:
         print(e, file=sys.stderr)
         return 2
@@ -62,7 +63,7 @@ def _run_from_plan(args) -> int:
     if args.html:
         view = build_view("plan", "Built from the published plan", scn, results,
                           note="Departures from the plan; inbounds and the airport are synthetic.")
-        page = write_dashboard(args.html, build_data([view], data_note=scn.data_note))
+        page = write_dashboard(args.html, build_data([view], data_note=scn.data_note, airport=scn.airport))
         print(f"Dashboard: {page.resolve()}")
     return 0
 
@@ -83,7 +84,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from-plan", type=Path, default=None, metavar="JSON", dest="from_plan",
                     help="build the day straight from a published plan (its AUH departures, synthetic inbounds "
                          "and the synthetic airport) instead of a built-in scenario; --scenario and --seed are ignored")
+    ap.add_argument("--airport", choices=sorted(AIRPORTS), default="synthetic",
+                    help="stand layout: synthetic (default) or aip, the 173 real AUH stands from the public UAE AIP "
+                         "(needs --from-plan)")
     args = ap.parse_args(argv)
+    if args.airport != "synthetic" and not args.from_plan:
+        print(f"--airport {args.airport} needs --from-plan: the built-in scenarios and --plan are laid out on the "
+              "synthetic airport", file=sys.stderr)
+        return 2
     if args.from_plan and args.plan:
         print("--from-plan and --plan cannot be combined: --plan maps a plan onto a built-in scenario, "
               "--from-plan builds the scenario from the plan", file=sys.stderr)

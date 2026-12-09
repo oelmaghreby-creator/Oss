@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from . import config
-from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY, STANDS, TAXI_IN, TAXI_OUT, TUGS, ZONES, transit
+from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY, stand_zone
 from .data import Scenario
 
 
@@ -22,7 +22,7 @@ class DepResult:
 
     @property
     def zone(self) -> str | None:
-        return STANDS[self.stand].zone if self.stand else None
+        return stand_zone(self.stand) if self.stand else None
 
 
 @dataclass
@@ -35,7 +35,7 @@ class ArrResult:
 
     @property
     def zone(self) -> str | None:
-        return STANDS[self.stand].zone if self.stand else None
+        return stand_zone(self.stand) if self.stand else None
 
 
 @dataclass
@@ -51,7 +51,7 @@ class Solution:
 def tug_interval(scn: Scenario, dep_id: str, r: DepResult) -> tuple[int, int]:
     """Minutes the tug is away from its pool: drive over, push, drive back."""
     dep = scn.departures[dep_id]
-    tr = transit(r.tug_pool, r.zone)
+    tr = scn.airport.transit(r.tug_pool, r.zone)
     return r.offblock - tr, r.offblock + AIRCRAFT[dep.ac].push + tr
 
 
@@ -84,7 +84,7 @@ def stand_occupancy(scn: Scenario, sol: Solution) -> dict[str, list[tuple[int, i
 def validate(scn: Scenario, sol: Solution) -> list[str]:
     """Return every hard-constraint violation. An empty list means the plan is flyable."""
     errs: list[str] = []
-    deps, arrs = scn.departures, scn.arrivals
+    deps, arrs, A = scn.departures, scn.arrivals, scn.airport
 
     for aid, a in arrs.items():
         r = sol.arrs[aid]
@@ -99,9 +99,12 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
             errs.append(f"{a.flight}: lands before ETA")
         if r.landing - a.eta > a.max_hold:
             errs.append(f"{a.flight}: holds {r.landing - a.eta} min with {a.max_hold} min fuel")
-        if not STANDS[r.stand].fits(AIRCRAFT[a.ac].size):
+        if r.stand not in A.stands:
+            errs.append(f"{a.flight}: stand {r.stand} is not on the {A.name} airport")
+            continue
+        if not A.takes(r.stand, a.ac):
             errs.append(f"{a.flight}: {a.ac} does not fit stand {r.stand}")
-        if r.onblock < r.landing + TAXI_IN[r.zone]:
+        if r.onblock < r.landing + A.taxi_in[r.zone]:
             errs.append(f"{a.flight}: on-block faster than taxi-in")
 
     for did, d in deps.items():
@@ -121,13 +124,13 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
         expected_stand = d.initial_stand or sol.arrs[d.inbound].stand
         if r.stand != expected_stand:
             errs.append(f"{d.flight}: departs from {r.stand}, aircraft is on {expected_stand}")
-        elif r.stand and not STANDS[r.stand].fits(t.size):
+        elif r.stand and not A.takes(r.stand, d.ac):
             errs.append(f"{d.flight}: {d.ac} does not fit stand {r.stand}")
         if d.inbound:
             ib = sol.arrs[d.inbound]
             if r.offblock < ib.onblock + t.mtt:
                 errs.append(f"{d.flight}: turnaround shorter than {t.mtt} min")
-        if r.takeoff < r.offblock + t.push + TAXI_OUT[r.zone]:
+        if r.takeoff < r.offblock + t.push + A.taxi_out[r.zone]:
             errs.append(f"{d.flight}: takes off faster than push and taxi")
         if d.ctot is not None:
             if r.takeoff < d.ctot - config.CTOT_EARLY_TOL:
@@ -151,13 +154,20 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
                         errs.append(f"runway {rwy}: {f} uses it while closed")
 
     # Stands: one aircraft at a time, with the clearing buffer after pushback.
-    for s, ivs in stand_occupancy(scn, sol).items():
+    occ = stand_occupancy(scn, sol)
+    for s, ivs in occ.items():
         for (a0, a1, f1), (b0, _, f2) in zip(ivs, ivs[1:]):
             if b0 < a1:
                 errs.append(f"stand {s}: {f2} arrives before {f1} has cleared")
+    # Stands that may not be used together (MARS C vs L/R, 135 vs 134/136).
+    for s1, s2, rule in A.conflict_pairs:
+        for a0, a1, f1 in occ.get(s1, []):
+            for b0, b1, f2 in occ.get(s2, []):
+                if a0 < b1 and b0 < a1:
+                    errs.append(f"stands {s1} and {s2} ({rule}): {f1} and {f2} at the same time")
 
     # Tugs: per pool, busy tugs plus broken tugs never exceed the fleet.
-    use: dict[str, dict[int, int]] = {p: defaultdict(int) for p in ZONES}
+    use: dict[str, dict[int, int]] = {p: defaultdict(int) for p in A.zones}
     for p, n, t0, t1 in scn.tug_outages:
         for t in range(t0, t1):
             use[p][t] += n
@@ -168,7 +178,7 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
         for t in range(s, e):
             use[r.tug_pool][t] += 1
     for p, row in use.items():
-        over = [t for t, n in row.items() if n > TUGS[p]]
+        over = [t for t, n in row.items() if n > A.tugs[p]]
         if over:
             errs.append(f"tug pool {p}: over capacity at {len(over)} minutes")
     return errs
@@ -177,9 +187,9 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
 # --------------------------------------------------------------------------- costs
 
 def planned_per_zone(scn: Scenario) -> dict[str, int]:
-    n = {z: 0 for z in ZONES}
+    n = {z: 0 for z in scn.airport.zones}
     for a in scn.arrivals.values():
-        n[STANDS[a.planned_stand].zone] += 1
+        n[scn.airport.stands[a.planned_stand].zone] += 1
     for d in scn.departures.values():
         n[d.planned_zone] += 1
     return n
@@ -190,9 +200,9 @@ def evaluate(scn: Scenario, sol: Solution) -> dict:
 
     Returns totals plus ``flights``: one row per flight with its delay and its own
     cost, so that the per-flight costs add up exactly to ``total_usd``."""
-    deps, arrs = scn.departures, scn.arrivals
+    deps, arrs, A = scn.departures, scn.arrivals, scn.airport
     m = defaultdict(int)
-    zone_delays: dict[str, list[int]] = {z: [] for z in ZONES}
+    zone_delays: dict[str, list[int]] = {z: [] for z in A.zones}
     borrow: dict[tuple[str, str], int] = defaultdict(int)
     flight_delays: list[tuple[int, str]] = []
     flights: list[dict] = []
@@ -205,9 +215,9 @@ def evaluate(scn: Scenario, sol: Solution) -> dict:
                             "delay_min": 0, "cost_usd": 0, "cancelled": True})
             continue
         t = AIRCRAFT[d.ac]
-        sched_takeoff = d.std + t.push + TAXI_OUT[d.planned_zone]
+        sched_takeoff = d.std + t.push + A.taxi_out[d.planned_zone]
         delay = max(0, r.takeoff - sched_takeoff)
-        queue = r.takeoff - (r.offblock + t.push + TAXI_OUT[r.zone])
+        queue = r.takeoff - (r.offblock + t.push + A.taxi_out[r.zone])
         queue_usd = queue * config.QUEUE_FUEL_USD_PER_MIN[t.size]
         borrowed = r.tug_pool != r.zone
         m["dep_delay_min"] += delay
@@ -239,7 +249,7 @@ def evaluate(scn: Scenario, sol: Solution) -> dict:
             divert_usd = config.divert_cost(AIRCRAFT[a.ac].seats, a.rotation is not None)
             m["diversions"] += 1
             m["divert_usd"] += divert_usd
-            flights.append({"id": aid, "kind": "ARR", "flight": a.flight, "zone": STANDS[a.planned_stand].zone,
+            flights.append({"id": aid, "kind": "ARR", "flight": a.flight, "zone": A.stands[a.planned_stand].zone,
                             "delay_min": 0, "hold_min": r.hold, "diverted": True, "cost_usd": hold_usd + divert_usd})
             continue
         delay = max(0, r.onblock - a.sta)
@@ -273,7 +283,7 @@ def evaluate(scn: Scenario, sol: Solution) -> dict:
         }
         for z, v in zone_delays.items()
     }
-    m["worst_zone"] = max(ZONES, key=lambda z: m["zones"][z]["avg_delay"])
+    m["worst_zone"] = max(A.zones, key=lambda z: m["zones"][z]["avg_delay"])
     m["worst_zone_avg_delay"] = m["zones"][m["worst_zone"]]["avg_delay"]
     m["borrow"] = dict(borrow)
     m["flights"] = flights

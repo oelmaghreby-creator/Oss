@@ -28,9 +28,9 @@ Departures (flight, route, STD, TOBT, tail, type) come from the published plan f
 | Stand changes | 0 = $0 | 1 = $400 | 1 = $400 |
 | Tugs borrowed across zones | 2 = $100 | 0 = $0 | 0 = $0 |
 | Departures within 15 min of STD | 94% | 94% | 94% |
-| Worst flight delay | 27 min (SX2015) | 21 min (SX2015) | 21 min (SX2015) |
-| Worst zone, average delay | South pier 1.9 min | North pier 1.7 min | North pier 1.6 min |
-| Solver | heuristic, 0.0s | OPTIMAL, 1.9s | OPTIMAL, 6.1s |
+| Worst flight delay | 27 min (SX2015) | 23 min (SX2015) | 21 min (SX2015) |
+| Worst zone, average delay | South pier 1.9 min | Central pier 2.6 min | North pier 1.6 min |
+| Solver | heuristic, 0.0s | OPTIMAL, 2.9s | OPTIMAL, 6.7s |
 
 ## Delay by zone (is any area stripped to serve another?)
 
@@ -38,8 +38,8 @@ Average delay per flight planned in the zone (minutes), then worst flight, then 
 
 | Zone | Greedy FCFS | OR: lowest cost | OR: balanced |
 |---|---:|---:|---:|
-| North pier | 0.5 avg / 4 max / 0 over 30 | 1.7 avg / 21 max / 0 over 30 | 1.6 avg / 21 max / 0 over 30 |
-| Central pier | 1.3 avg / 21 max / 0 over 30 | 1.2 avg / 21 max / 0 over 30 | 1.6 avg / 21 max / 0 over 30 |
+| North pier | 0.5 avg / 4 max / 0 over 30 | 0.6 avg / 7 max / 0 over 30 | 1.6 avg / 21 max / 0 over 30 |
+| Central pier | 1.3 avg / 21 max / 0 over 30 | 2.6 avg / 23 max / 0 over 30 | 1.6 avg / 21 max / 0 over 30 |
 | South pier | 1.9 avg / 27 max / 0 over 30 | 0.1 avg / 1 max / 0 over 30 | 0.1 avg / 1 max / 0 over 30 |
 | Remote apron | 1.9 avg / 13 max / 0 over 30 | 1.6 avg / 13 max / 0 over 30 | 1.5 avg / 12 max / 0 over 30 |
 
@@ -62,14 +62,14 @@ TOBT is the earliest off-block (the published plan's target, else STD). TSAT is 
 | SX2004 | BLR | A35K | Z04 | C2 | 09:20 | 09:38 | 09:41 | Central pier | 09:59 | 21 | - |
 | SX2005 | CMB | A320 | Z05 | N7 | 09:26 | 09:26 | 09:26 | North pier | 09:40 | 0 | - |
 | SX2006 | KUL | B77W | Z06 | N5 | 09:32 | 09:32 | 09:32 | North pier | 09:49 | 0 | - |
-| SX2007 | SYD | B789 | Z07 | C4 | 09:32 | 09:32 | 09:35 | Central pier | 09:53 | 3 | - |
-| SX2009 | MUC | B78X | Z09 | C3 | 09:35 | 09:35 | 09:39 | Central pier | 09:57 | 4 | - |
+| SX2007 | SYD | B789 | Z07 | C4 | 09:32 | 09:32 | 09:39 | Central pier | 09:57 | 7 | - |
+| SX2009 | MUC | B78X | Z09 | C3 | 09:35 | 09:35 | 09:35 | Central pier | 09:53 | 0 | - |
 | SX2010 | ORD | A320 | Z10 | N8 | 09:36 | 09:36 | 09:37 | North pier | 09:51 | 1 | - |
 | SX2011 | ICN | B77W | Z11 | N6 | 09:38 | 09:38 | 09:38 | North pier | 09:55 | 0 | - |
 | SX2012 | SYD | A388 | Z12 | N2 | 09:39 | 09:39 | 09:43 | North pier | 10:01 | 4 | - |
 | SX2013 | DEL | A320 | Z13 | C7 | 10:20 | 10:20 | 10:20 | Central pier | 10:36 | 0 | - |
 | SX2014 | NBO | B77W | Z14 | C5 | 10:20 | 10:20 | 10:20 | Central pier | 10:39 | 0 | - |
-| SX2015 | CAI | A320 | Z15 | N7 | 10:25 | 10:50 | 10:50 | North pier | 11:04 | 21 | - |
+| SX2015 | CAI | A320 | Z15 | N8 | 10:25 | 10:50 | 10:50 | North pier | 11:04 | 21 | - |
 | SX2016 | ORD | B789 | Z16 | S1 | 10:26 | 10:26 | 10:26 | South pier | 10:46 | 0 | - |
 | SX2017 | BOM | A320 | Z17 | C8 | 10:27 | 10:27 | 10:27 | Central pier | 10:43 | 0 | - |
 | SX2018 | CDG | B77W | Z18 | C6 | 10:35 | 10:35 | 10:35 | Central pier | 10:54 | 0 | - |

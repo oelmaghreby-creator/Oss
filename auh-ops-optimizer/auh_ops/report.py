@@ -6,7 +6,7 @@ import csv
 from pathlib import Path
 
 from . import config
-from .airport import AIRCRAFT, STANDS, TUGS, ZONE_NAMES, ZONES
+from .airport import AIRCRAFT
 from .data import Scenario, hhmm
 from .solution import Solution
 
@@ -24,6 +24,8 @@ def _pct_late(scn: Scenario, sol: Solution) -> str:
 def render(scn: Scenario, results: list[tuple[Solution, dict]]) -> str:
     out: list[str] = []
     w = out.append
+    A = scn.airport
+    ZONE_NAMES, ZONES = A.zone_names, A.zones
     base_sol, base = results[0]
     w(f"# AUH operations optimizer: {scn.name} scenario\n")
     w(scn.data_note + "\n")
@@ -32,7 +34,8 @@ def render(scn: Scenario, results: list[tuple[Solution, dict]]) -> str:
         w(f"- {e}")
     n_dep, n_arr = len(scn.departures), len(scn.arrivals)
     w(f"\n{n_arr} arrivals and {n_dep} departures between {hhmm(0)} and {hhmm(scn.horizon)}, "
-      f"{len(STANDS)} stands in 4 zones, {sum(TUGS.values())} tugs.\n")
+      f"{len(A.stands)} stands in {len(ZONES)} zones, {sum(A.tugs.values())} tugs"
+      + ("" if A.name == "synthetic" else f" ({A.name} airport: {A.source})") + ".\n")
 
     w("## Results\n")
     cols = [s.method for s, _ in results]
@@ -104,7 +107,7 @@ def render(scn: Scenario, results: list[tuple[Solution, dict]]) -> str:
             w(f"| {d.flight} | {d.dest} | {d.ac} | {d.tail} | - | {hhmm(d.std)} | {hhmm(d.earliest_off)} | "
               "inbound diverted | - | - | - | - |")
             continue
-        sched = d.std + AIRCRAFT[d.ac].push + _taxi(d.planned_zone)
+        sched = d.std + AIRCRAFT[d.ac].push + A.taxi_out[d.planned_zone]
         ctot = "-" if d.ctot is None else f"{hhmm(d.ctot)} {'MISSED' if r.ctot_miss else 'kept'}"
         tug = ZONE_NAMES[r.tug_pool] + (" (loan)" if r.tug_pool != r.zone else "")
         w(f"| {d.flight} | {d.dest} | {d.ac} | {d.tail} | {r.stand} | {hhmm(d.std)} | {hhmm(d.earliest_off)} | "
@@ -128,11 +131,6 @@ def render(scn: Scenario, results: list[tuple[Solution, dict]]) -> str:
             w(f"- {s.method}: {n}")
     w("")
     return "\n".join(out)
-
-
-def _taxi(zone: str) -> int:
-    from .airport import TAXI_OUT
-    return TAXI_OUT[zone]
 
 
 def write_csv(scn: Scenario, sol: Solution, path: Path) -> None:

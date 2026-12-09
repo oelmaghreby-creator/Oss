@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from . import config
-from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY, SIZE_RANK, STANDS, TAXI_IN, TAXI_OUT, TUGS, ZONES, transit
+from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY, SIZE_RANK
 from .data import Scenario
 from .solution import ArrResult, DepResult, Solution
 
@@ -20,7 +20,9 @@ INF = 10**9
 
 
 def solve_greedy(scn: Scenario) -> Solution:
-    deps, arrs = scn.departures, scn.arrivals
+    deps, arrs, A = scn.departures, scn.arrivals, scn.airport
+    STANDS, ZONES, TUGS, TAXI_IN, TAXI_OUT, transit = A.stands, A.zones, A.tugs, A.taxi_in, A.taxi_out, A.transit
+    conflicts = {s: A.conflicts(s) for s in STANDS}
     dr = {i: DepResult() for i in deps}
     ar = {i: ArrResult() for i in arrs}
 
@@ -74,15 +76,14 @@ def solve_greedy(scn: Scenario) -> Solution:
             a, r = arrs[aid], ar[aid]
             if t < r.landing + TAXI_IN[STANDS[a.planned_stand].zone]:
                 continue    # still taxiing to the planned zone
-            size = AIRCRAFT[a.ac].size
-            planned = [a.planned_stand] if STANDS[a.planned_stand].fits(size) else []
+            planned = [a.planned_stand] if A.takes(a.planned_stand, a.ac) else []
             candidates = planned + sorted(
-                (s for s in STANDS if s != a.planned_stand and STANDS[s].fits(size)),
+                (s for s in STANDS if s != a.planned_stand and A.takes(s, a.ac)),
                 key=lambda s: (STANDS[s].zone != STANDS[a.planned_stand].zone, SIZE_RANK[STANDS[s].size]),
             )
             for s in candidates:
                 at_stand = max(t, r.landing + TAXI_IN[STANDS[s].zone])
-                if release[s] <= at_stand:
+                if release[s] <= at_stand and all(release[c] <= at_stand for c in conflicts[s]):
                     r.stand, r.onblock = s, at_stand
                     release[s] = INF
                     taxiing.remove(aid)

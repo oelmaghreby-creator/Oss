@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import config
-from .airport import AIRCRAFT, ARR_RUNWAY, SIZE_RANK, STANDS, TAXI_IN, TAXI_OUT
+from .airport import AIRCRAFT, ARR_RUNWAY, SIZE_RANK, STANDS, SYNTHETIC, TAXI_IN, TAXI_OUT, Airport
 
 HORIZON = 300       # plan window: 06:00 to 11:00
 HORIZON_EXT = 480   # flights may spill past the window up to 14:00
@@ -79,6 +79,7 @@ class Scenario:
     plan_actions: list[dict] = field(default_factory=list)   # every non-NONE plan line, as applied
     data_note: str = "Synthetic data: flights, stands and times are generated, not a real schedule."
     origin_utc: datetime = DAY_START_UTC   # minute 0 as a UTC instant (always 06:00 local)
+    airport: Airport = field(default_factory=lambda: SYNTHETIC)   # stands, zones, tugs, taxi times
 
     def zone_of_planned(self, dep: Departure) -> str:
         return dep.planned_zone

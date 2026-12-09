@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from . import config
-from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY, STANDS, TUGS, ZONE_NAMES, ZONES
+from .airport import AIRCRAFT, ARR_RUNWAY, DEP_RUNWAY, SYNTHETIC, Airport
 from .data import Scenario, hhmm
 from .solution import Solution, stand_occupancy, tug_interval
 
@@ -140,15 +140,20 @@ SYNTHETIC_NOTE = ("Synthetic data. Flight numbers, stands, times and the airport
                   "none of it is a real schedule or the real AUH layout.")
 
 
-def build_data(views: list[dict], comparison: dict | None = None, data_note: str = SYNTHETIC_NOTE) -> dict:
+def build_data(views: list[dict], comparison: dict | None = None, data_note: str = SYNTHETIC_NOTE,
+               airport: Airport = SYNTHETIC) -> dict:
+    # The synthetic airport shows every stand in the timeline; a large one only the stands in use.
+    used = {b["stand"] for v in views for m in v["methods"] for b in m["timeline"]["stands"]}
+    shown = [s for s in airport.stands if airport is SYNTHETIC or s in used]
     return {
         "title": "AUH last-hour operations: three methods compared",
         "synthetic": data_note,
         "delay_usd_per_min": config.DELAY_COST_PER_MIN,
         "assumptions": config.cost_assumptions(),
         "hold_fuel": [{"ac": k, "usd_per_min": t.hold_usd} for k, t in AIRCRAFT.items()],
-        "zones": [{"code": z, "name": ZONE_NAMES[z], "tugs": TUGS[z],
-                   "stands": [s for s in STANDS if STANDS[s].zone == z]} for z in ZONES],
+        "airport": {"name": airport.name, "source": airport.source, "stands": len(airport.stands)},
+        "zones": [{"code": z, "name": airport.zone_names[z], "tugs": airport.tugs[z],
+                   "stands": [s for s in shown if airport.stands[s].zone == z]} for z in airport.zones],
         "runways": {"arr": ARR_RUNWAY, "dep": DEP_RUNWAY},
         "views": views,
         "comparison": comparison,
