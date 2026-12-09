@@ -42,7 +42,7 @@ def solve_greedy(scn: Scenario) -> Solution:
 
     arr_free = dep_free = 0
     taxiing: list[str] = []            # landed, looking for a stand
-    on_stand_ready: dict[str, int] = {did: d.std for did, d in deps.items() if d.initial_stand}
+    on_stand_ready: dict[str, int] = {did: d.earliest_off for did, d in deps.items() if d.initial_stand}
     runway_queue: list[tuple[int, str]] = []   # (ready to take off, dep id)
     pending_dep = set(deps)
     pending_arr = set(arrs)
@@ -75,7 +75,8 @@ def solve_greedy(scn: Scenario) -> Solution:
             if t < r.landing + TAXI_IN[STANDS[a.planned_stand].zone]:
                 continue    # still taxiing to the planned zone
             size = AIRCRAFT[a.ac].size
-            candidates = [a.planned_stand] + sorted(
+            planned = [a.planned_stand] if STANDS[a.planned_stand].fits(size) else []
+            candidates = planned + sorted(
                 (s for s in STANDS if s != a.planned_stand and STANDS[s].fits(size)),
                 key=lambda s: (STANDS[s].zone != STANDS[a.planned_stand].zone, SIZE_RANK[STANDS[s].size]),
             )
@@ -87,7 +88,7 @@ def solve_greedy(scn: Scenario) -> Solution:
                     taxiing.remove(aid)
                     if a.rotation:
                         dr[a.rotation].stand = s
-                        on_stand_ready[a.rotation] = max(deps[a.rotation].std, at_stand + AIRCRAFT[a.ac].mtt)
+                        on_stand_ready[a.rotation] = max(deps[a.rotation].earliest_off, at_stand + AIRCRAFT[a.ac].mtt)
                     break
 
         # 3. Pushback: ready departures in STD order grab the nearest free tug.

@@ -116,9 +116,13 @@ def validate(scn: Scenario, sol: Solution) -> list[str]:
             continue
         if r.offblock < d.std:
             errs.append(f"{d.flight}: pushes before STD")
+        if r.offblock < d.earliest_off:
+            errs.append(f"{d.flight}: TSAT before its TOBT")
         expected_stand = d.initial_stand or sol.arrs[d.inbound].stand
         if r.stand != expected_stand:
             errs.append(f"{d.flight}: departs from {r.stand}, aircraft is on {expected_stand}")
+        elif r.stand and not STANDS[r.stand].fits(t.size):
+            errs.append(f"{d.flight}: {d.ac} does not fit stand {r.stand}")
         if d.inbound:
             ib = sol.arrs[d.inbound]
             if r.offblock < ib.onblock + t.mtt:
@@ -208,6 +212,8 @@ def evaluate(scn: Scenario, sol: Solution) -> dict:
         borrowed = r.tug_pool != r.zone
         m["dep_delay_min"] += delay
         m["offblock_delay_min"] += r.offblock - d.std
+        m["tsat_after_tobt_min"] += r.offblock - d.earliest_off   # gate hold the hub adds beyond the TOBT
+        m["departures_operated"] += 1
         m["late_15"] += (r.offblock - d.std) > 15
         m["queue_min"] += queue
         m["queue_usd"] += queue_usd

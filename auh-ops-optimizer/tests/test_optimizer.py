@@ -68,3 +68,12 @@ def test_validator_catches_runway_conflict(scn, greedy):
 def test_tug_transit_is_symmetric():
     assert transit("N", "S") == transit("S", "N") > 0
     assert transit("C", "C") == 0
+
+
+@pytest.mark.parametrize("mode", ["cost", "balanced"])
+def test_objective_equals_evaluator_even_on_an_unfinished_solve(scn, mode):
+    """Delay and stand-change variables are exact, so even a plan the solver has not
+    finished improving is priced by the solver exactly as evaluate() prices it."""
+    sol = solve_cp(scn, mode, 2, 4)
+    assert validate(scn, sol) == []
+    assert evaluate(scn, sol)["total_usd"] == sol.objective

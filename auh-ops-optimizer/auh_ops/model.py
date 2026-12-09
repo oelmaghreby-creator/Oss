@@ -81,12 +81,22 @@ def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
             stand_ivs[s].append(m.NewOptionalIntervalVar(onb, size, end, xs, f"st_{aid}_{s}"))
 
         adel = V.adel[aid] = m.NewIntVar(0, H, f"adel_{aid}")
-        m.Add(adel >= onb - a.sta).OnlyEnforceIf(div.Not())
+        # Exact, not just a lower bound, so the objective equals evaluate() for any
+        # feasible plan, also one the solver has not finished improving.
+        late = m.NewIntVar(0, H, f"alate_{aid}")
+        m.AddMaxEquality(late, [onb - a.sta, 0])
+        m.Add(adel == late).OnlyEnforceIf(div.Not())
         m.Add(adel == 0).OnlyEnforceIf(div)
         track(adel, y, aid)
 
         chg = V.chg[aid] = m.NewBoolVar(f"chg_{aid}")
-        m.AddBoolOr([chg, x[a.planned_stand], div])
+        # chg is true exactly when the aircraft lands and is not on its planned stand.
+        m.AddImplication(chg, div.Not())
+        if a.planned_stand in x:
+            m.AddBoolOr([chg, x[a.planned_stand], div])
+            m.AddImplication(chg, x[a.planned_stand].Not())
+        else:   # e.g. a published SWAP to a larger type: the planned stand no longer fits
+            m.AddBoolOr([chg, div])
 
         cost_terms += [
             config.DELAY_COST_PER_MIN * adel,
@@ -105,7 +115,7 @@ def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
             present = m.NewConstant(1)
             zone_lit = {z: int(z == STANDS[d.initial_stand].zone) for z in ZONES}
         V.present[did] = present
-        off = V.off[did] = m.NewIntVar(d.std, H, f"off_{did}")
+        off = V.off[did] = m.NewIntVar(d.earliest_off, H, f"off_{did}")   # TSAT >= TOBT (>= STD)
         tko = V.tko[did] = m.NewIntVar(d.std, H, f"tko_{did}")
         q = V.q[did] = m.NewIntVar(0, H, f"q_{did}")
         taxi = sum(TAXI_OUT[z] * zone_lit[z] for z in ZONES)
@@ -122,7 +132,9 @@ def _build(scn: Scenario, reserve: bool) -> SimpleNamespace:
 
         ddel = V.ddel[did] = m.NewIntVar(0, H, f"ddel_{did}")
         sched_tko = d.std + t.push + TAXI_OUT[d.planned_zone]
-        m.Add(ddel >= tko - sched_tko).OnlyEnforceIf(present)
+        late = m.NewIntVar(0, H, f"dlate_{did}")
+        m.AddMaxEquality(late, [tko - sched_tko, 0])
+        m.Add(ddel == late).OnlyEnforceIf(present)
         m.Add(ddel == 0).OnlyEnforceIf(present.Not())
         track(ddel, zone_lit, did)
 

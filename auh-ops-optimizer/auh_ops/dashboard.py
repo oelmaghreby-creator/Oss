@@ -74,8 +74,8 @@ def build_view(key: str, label: str, scn: Scenario, results: list[tuple[Solution
         for did, d in scn.departures.items():
             r, f = sol.deps[did], priced[did]
             row = {"method": mk, "kind": "DEP", "id": did, "flight": d.flight, "route": d.dest, "ac": d.ac,
-                   "tail": getattr(d, "tail", None) or "", "zone": f["zone"], "std": hhmm(d.std),
-                   "tobt": hhmm(getattr(d, "tobt", None) or d.std),
+                   "tail": d.tail or "", "zone": f["zone"], "std": hhmm(d.std),
+                   "tobt": hhmm(d.earliest_off),
                    "ctot": hhmm(d.ctot) if d.ctot is not None else "", "delay_min": f["delay_min"],
                    "cost_usd": f["cost_usd"], "_t": d.std}
             if r.cancelled:
@@ -86,6 +86,13 @@ def build_view(key: str, label: str, scn: Scenario, results: list[tuple[Solution
                            tug=r.tug_pool, tug_loan=r.tug_pool != r.zone,
                            ctot_status="" if d.ctot is None else ("missed" if r.ctot_miss else "kept"))
             rows.append(row)
+        for act in scn.plan_actions:
+            if act["action"] == "CANCEL":   # removed by the published plan: no TSAT, no cost here
+                rows.append({"method": mk, "kind": "DEP", "id": act["id"], "flight": act["flight"],
+                             "route": act["dest"], "ac": act["old_ac"], "tail": act["old_tail"], "zone": act["zone"],
+                             "std": hhmm(act["std"]), "tobt": "-", "ctot": "", "delay_min": 0, "cost_usd": 0,
+                             "status": "cancelled by network plan", "tsat": "", "takeoff": "", "stand": "",
+                             "tug": "", "ctot_status": "", "_t": act["std"]})
         for aid, a in scn.arrivals.items():
             r, f = sol.arrs[aid], priced[aid]
             row = {"method": mk, "kind": "ARR", "id": aid, "flight": a.flight, "route": a.origin, "ac": a.ac,
@@ -237,7 +244,8 @@ tr.diff.strong td:first-child { box-shadow: inset 4px 0 0 var(--bad); }
 .missed { color: var(--bad); font-weight: 600; }
 .gantt { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .gantt .labels { flex: none; background: var(--surface); border-right: 1px solid var(--grid); }
-.gantt .chart { overflow-x: auto; flex: 1; }
+.gantt .chart { overflow-x: auto; flex: 1; min-width: 0; }
+#zoneChart { overflow-x: auto; }
 svg text { fill: var(--ink-2); font: 11px system-ui, -apple-system, "Segoe UI", sans-serif; }
 svg .lbl { fill: var(--ink); }
 #tip { position: fixed; pointer-events: none; z-index: 10; background: var(--ink); color: var(--surface); padding: 6px 9px; border-radius: 6px; font-size: .8rem; max-width: 280px; display: none; white-space: pre-line; }
@@ -374,7 +382,7 @@ function renderCompare() {
   var c = D.comparison;
   if (!c) { el("compareCard").hidden = true; return; }
   el("compareCard").hidden = false;
-  var h = '<div class="scroll"><table class="cmp"><thead><tr><th>Measure</th>';
+  var h = '<p class="sub">Plan: ' + esc(c.plan.source) + ", generated " + esc(c.plan.generated_at) + '. Use the switch at the top to see every chart below for either input.</p><div class="scroll"><table class="cmp"><thead><tr><th>Measure</th>';
   c.methods.forEach(function (m) { h += '<th class="n" colspan="3"><span class="dot" style="background:' + COLORS[m.key] + '"></span> ' + esc(m.name) + "</th>"; });
   h += "</tr><tr><th></th>";
   c.methods.forEach(function () { h += '<th class="n">Raw</th><th class="n">Plan</th><th class="n">Change</th>'; });
@@ -383,12 +391,35 @@ function renderCompare() {
     h += "<tr><td>" + esc(r.label) + "</td>";
     c.methods.forEach(function (m) {
       var v = r.values[m.key], d = v.change;
-      var cls = typeof d === "number" && d !== 0 ? (d > 0 ? "up" : "down") : "";
+      var cls = r.lower_is_better && typeof d === "number" && d !== 0 ? (d > 0 ? "up" : "down") : "";
       h += '<td class="n">' + esc(v.raw_txt) + '</td><td class="n">' + esc(v.plan_txt) + '</td><td class="n ' + cls + '">' + esc(v.change_txt) + "</td>";
     });
     h += "</tr>";
   });
   h += "</tbody></table></div>";
+  if (c.actions && c.actions.length) {
+    h += '<h3 style="font-size:.95rem;margin:14px 0 4px">Plan actions</h3><div class="scroll"><table><thead><tr><th>Flight</th><th>Action</th><th>STD</th><th>TOBT</th><th>Tail / type</th><th>Note</th></tr></thead><tbody>';
+    c.actions.forEach(function (a) {
+      var tail = a.action === "SWAP" ? a.old_tail + " " + a.old_ac + " \u2192 " + a.tail + " " + a.ac : (a.tail || "-");
+      h += "<tr><td>" + esc(a.flight) + " " + esc(a.dest) + '</td><td><span class="tag">' + esc(a.action) + "</span></td><td>" + esc(a.std) + "</td><td>" + esc(a.tobt || "-") + "</td><td>" + esc(tail) + '</td><td style="white-space:normal;min-width:220px">' + esc(a.note) + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+  }
+  if (c.flights && c.flights.length) {
+    h += '<h3 style="font-size:.95rem;margin:14px 0 4px">TSAT and CTOT per departure that changed</h3><p class="sub">Departures with a plan action first, then any other whose TSAT or CTOT outcome differs between the two runs of a method (small shifts there are the solver re-balancing the bank). Raw \u2192 plan.</p><div class="tbl-wrap"><table><thead><tr><th>Flight</th><th>Action</th><th>STD</th><th>TOBT</th><th>CTOT</th>';
+    c.methods.forEach(function (m) { h += '<th><span class="dot" style="background:' + COLORS[m.key] + '"></span> ' + esc(m.name) + "</th>"; });
+    h += "</tr></thead><tbody>";
+    c.flights.forEach(function (f) {
+      h += "<tr><td>" + esc(f.flight) + " " + esc(f.dest) + "</td><td>" + (f.action === "NONE" ? "-" : '<span class="tag">' + esc(f.action) + "</span>") + "</td><td>" + esc(f.std) + "</td><td>" + esc(f.tobt) + "</td><td>" + esc(f.ctot || "-") + "</td>";
+      c.methods.forEach(function (m) {
+        var x = f.cells[m.key], ct = "";
+        if (f.ctot) ct = " \u00b7 CTOT " + (x.raw_ctot || "-") + " \u2192 " + (x.plan_ctot === "missed" ? '<span class="missed">missed</span>' : esc(x.plan_ctot || "-"));
+        h += "<td>" + esc(x.raw_tsat) + " \u2192 " + esc(x.plan_tsat) + (x.shift ? " (" + (x.shift > 0 ? "+" : "") + x.shift + ")" : "") + ct + "</td>";
+      });
+      h += "</tr>";
+    });
+    h += "</tbody></table></div>";
+  }
   if (c.notes && c.notes.length) h += '<ul class="ass">' + c.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
   el("compare").innerHTML = h;
 }
@@ -421,7 +452,7 @@ function renderTiles() {
 function renderZones() {
   var v = V(), ms = v.methods, zs = D.zones;
   el("zoneLegend").innerHTML = ms.map(function (m) { return '<span><span class="sw" style="background:' + COLORS[m.key] + '"></span>' + esc(m.name) + "</span>"; }).join("");
-  var W = Math.max(300, Math.min(900, el("zoneChart").clientWidth || 640)), H = 280, L = 34, R = 6, T = 22, B = 34;
+  var W = Math.max(280, Math.min(900, el("zoneChart").clientWidth || 640)), H = 280, L = 34, R = 6, T = 22, B = 34;
   var maxV = 0; ms.forEach(function (m) { zs.forEach(function (z) { maxV = Math.max(maxV, m.metrics.zones[z.code].avg_delay); }); });
   var step = maxV > 20 ? 5 : 2, top = Math.max(step, Math.ceil(maxV / step) * step);
   var y = function (val) { return T + (H - T - B) * (1 - val / top); };

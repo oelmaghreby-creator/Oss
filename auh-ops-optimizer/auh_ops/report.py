@@ -94,18 +94,21 @@ def render(scn: Scenario, results: list[tuple[Solution, dict]]) -> str:
 
     best, _ = results[-1]
     w(f"## Departure plan: {best.method}\n")
-    w("TSAT is the target off-block time the solver gives each flight. Delay is take-off delay.\n")
-    w("| Flight | Dest | Type | Stand | STD | TSAT | Tug from | Take-off | Delay | CTOT |")
-    w("|---|---|---|---|---|---|---|---|---:|---|")
+    w("TOBT is the earliest off-block (the published plan's target, else STD). TSAT is the off-block time the "
+      "solver gives each flight, never before TOBT. Delay is take-off delay against the schedule.\n")
+    w("| Flight | Dest | Type | Tail | Stand | STD | TOBT | TSAT | Tug from | Take-off | Delay | CTOT |")
+    w("|---|---|---|---|---|---|---|---|---|---|---:|---|")
     for did, d in sorted(scn.departures.items(), key=lambda x: x[1].std):
         r = best.deps[did]
         if r.cancelled:
-            w(f"| {d.flight} | {d.dest} | {d.ac} | - | {hhmm(d.std)} | inbound diverted | - | - | - | - |")
+            w(f"| {d.flight} | {d.dest} | {d.ac} | {d.tail} | - | {hhmm(d.std)} | {hhmm(d.earliest_off)} | "
+              "inbound diverted | - | - | - | - |")
             continue
         sched = d.std + AIRCRAFT[d.ac].push + _taxi(d.planned_zone)
         ctot = "-" if d.ctot is None else f"{hhmm(d.ctot)} {'MISSED' if r.ctot_miss else 'kept'}"
         tug = ZONE_NAMES[r.tug_pool] + (" (loan)" if r.tug_pool != r.zone else "")
-        w(f"| {d.flight} | {d.dest} | {d.ac} | {r.stand} | {hhmm(d.std)} | {hhmm(r.offblock)} | {tug} | "
+        w(f"| {d.flight} | {d.dest} | {d.ac} | {d.tail} | {r.stand} | {hhmm(d.std)} | {hhmm(d.earliest_off)} | "
+          f"{hhmm(r.offblock)} | {tug} | "
           f"{hhmm(r.takeoff)} | {max(0, r.takeoff - sched)} | {ctot} |")
     w("")
 
@@ -136,13 +139,15 @@ def write_csv(scn: Scenario, sol: Solution, path: Path) -> None:
     with path.open("w", newline="") as f:
         wr = csv.writer(f)
         wr.writerow(["kind", "flight", "type", "route", "scheduled", "eta", "landing_or_tsat", "onblock_or_takeoff",
-                     "stand", "planned_stand_or_zone", "tug_pool", "hold_min", "diverted_or_cancelled", "ctot", "ctot_missed"])
+                     "stand", "planned_stand_or_zone", "tug_pool", "hold_min", "diverted_or_cancelled", "ctot", "ctot_missed",
+                     "tail", "tobt"])
         for aid, a in scn.arrivals.items():
             r = sol.arrs[aid]
             wr.writerow(["ARR", a.flight, a.ac, a.origin, hhmm(a.sta), hhmm(a.eta), hhmm(r.landing), hhmm(r.onblock),
-                         r.stand or "", a.planned_stand, "", r.hold, r.diverted, "", ""])
+                         r.stand or "", a.planned_stand, "", r.hold, r.diverted, "", "", a.tail or "", ""])
         for did, d in scn.departures.items():
             r = sol.deps[did]
             wr.writerow(["DEP", d.flight, d.ac, d.dest, hhmm(d.std), "", hhmm(r.offblock), hhmm(r.takeoff),
                          r.stand or "", d.planned_zone, r.tug_pool or "", "", r.cancelled,
-                         hhmm(d.ctot) if d.ctot is not None else "", r.ctot_miss])
+                         hhmm(d.ctot) if d.ctot is not None else "", r.ctot_miss,
+                         d.tail or "", hhmm(d.earliest_off)])
